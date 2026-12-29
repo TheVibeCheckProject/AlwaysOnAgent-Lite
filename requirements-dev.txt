@@ -1,0 +1,5 @@
+# For working on Lite: the tests, the lint check and the Windows build (python scripts/build_executable.py).
+-r requirements.txt
+pytest==9.1.1
+pyflakes==3.4.0
+pyinstaller==6.22.3

@@ -1,0 +1,8 @@
+include README.md
+include LICENSE
+include requirements.txt
+include run.py
+recursive-include static *
+recursive-include core *
+recursive-include server *
+recursive-include scripts *

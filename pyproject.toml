@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alwaysonagent-lite"
+dynamic = ["version"]
+description = "A free desktop AI assistant with long-term memory, open-loop tracking, Gmail and Calendar, and a phone companion. Runs on free AI tiers; everything is stored on your computer."
+readme = "README.md"
+authors = [
+    { name = "The Vibe Check Project", email = "hello@thevibecheckproject.com" }
+]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["ai", "assistant", "desktop", "privacy", "llm", "gemini", "groq", "ollama"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+]
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "pydantic>=2.0.0",
+    "pywebview>=5.0.0",
+    "pystray>=0.19.5",
+    "Pillow>=10.0.0",
+    "qrcode>=7.4.2",
+    "requests>=2.31.0",
+    "ddgs>=9.0.0",
+    "python-multipart>=0.0.9",
+    "psutil>=5.9.0",
+    "pypdf>=4.0.0",
+    "google-auth>=2.20.0",
+    "google-api-python-client>=2.100.0",
+    'uiautomation==2.0.29; sys_platform == "win32"',
+    'winrt-Windows.Media.Ocr==3.2.1; sys_platform == "win32"',
+    'winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == "win32"',
+    'winrt-Windows.Storage.Streams==3.2.1; sys_platform == "win32"',
+    'winrt-Windows.Foundation==3.2.1; sys_platform == "win32"',
+    'winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"',
+    'winrt-Windows.Globalization==3.2.1; sys_platform == "win32"',
+]
+
+[project.scripts]
+alwaysonagent-lite = "run:main"
+alwayson-lite = "run:main"
+
+[project.urls]
+Homepage = "https://thevibecheckproject.com"
+Repository = "https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite"
+
+[tool.setuptools.dynamic]
+version = { attr = "core.version.__version__" }
+
+[tool.setuptools]
+py-modules = ["run"]
+packages = ["core", "server", "static"]
+
+[tool.setuptools.package-data]
+"*" = ["*.*", "**/*", "**/**/*"]

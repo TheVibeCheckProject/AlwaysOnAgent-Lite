@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Agent local state & databases
+data/
+*.db
+*.db-wal
+*.db-shm
+.alwayson_lite/
+config.json
+
+# Environment & secrets
+.env
+.env.*
+secrets/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Tool caches and local agent files
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.claude/
+*.log
+
+# Lite's own setup scripts (scripts/install_unix.sh): what they make in the app folder
+.venv/
+install-log.txt
+start-lite.sh
+Start Lite.command
+
+# scripts/walkthrough.py: the unedited captures
+.walkthrough_raw/
+.walkthrough_profile/

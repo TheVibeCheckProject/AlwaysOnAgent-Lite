@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlwaysOnAgent Lite - Personal AI Desktop Assistant</title>
+  <meta name="description" content="AlwaysOnAgent Lite: a free desktop AI assistant with a phone companion.">
+  <meta name="color-scheme" content="dark">
+  <script src="/static/js/gsap.min.js"></script>
+  <!-- style.css: the splash, setup and dialogs. app.css: the app itself -->
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <!-- APP SPLASH SCREEN -->
+  <div id="app-splash" class="splash-screen">
+    <!-- Centered Framed Splash Window (640x480) -->
+    <div class="splash-modal-card">
+      <!-- Ambient Background Video clipped inside card -->
+      <video class="splash-video-bg" autoplay muted loop playsinline>
+        <source src="/static/splash_bg.mp4" type="video/mp4">
+      </video>
+      <div class="splash-video-overlay"></div>
+
+      <div class="splash-content">
+        <!-- Skywriting Animated Logo Canvas -->
+        <div class="skywrite-logo-container pywebview-drag-region" id="aoaLogoContainer">
+          <svg class="skywrite-svg" viewBox="0 0 840 300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Radiant 24K Liquid Gold Gradient for Checkmark -->
+              <linearGradient id="goldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FFE875" />
+                <stop offset="25%" stop-color="#FFD700" />
+                <stop offset="55%" stop-color="#FFA800" />
+                <stop offset="85%" stop-color="#FF7B00" />
+                <stop offset="100%" stop-color="#FFF5A0" />
+              </linearGradient>
+
+              <!-- Expansive Continuous Bézier Flight Path: Wide sweeping entry, grand arching turnaround, lowered checkmark -->
+              <path id="fullFlightPath" fill="none"
+                d="M 15,112 C 55,98 95,96 140,96 L 665,96 C 738,96 805,74 805,38 C 805,6 740,2 625,6 C 475,12 280,18 170,40 C 92,56 68,96 95,138 C 114,168 152,156 195,172 C 224,198 258,228 282,246 C 322,243 475,188 710,50" />
+
+              <!-- Checkmark reveal mask: matching the lowered, sweeping checkmark spine -->
+              <mask id="checkMask" maskUnits="userSpaceOnUse" x="0" y="0" width="840" height="300">
+                <path id="maskStroke" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"
+                  d="M 195,172 C 224,198 258,228 282,246 C 322,243 475,188 710,50" />
+              </mask>
+            </defs>
+
+            <!-- Entire Scene Master Group -->
+            <g id="logoScene">
+              <!-- Skywritten letters group -->
+              <g id="skyLettersGroup"></g>
+
+              <!-- Cyan pen ribbon trail (pre-loaded with flight path for 0-overhead animation) -->
+              <path id="penTrail" class="pen-trail-path" d="M 15,112 C 55,98 95,96 140,96 L 665,96 C 738,96 805,74 805,38 C 805,6 740,2 625,6 C 475,12 280,18 170,40 C 92,56 68,96 95,138 C 114,168 152,156 195,172 C 224,198 258,228 282,246 C 322,243 475,188 710,50" />
+
+              <!-- Fancy Luxury Calligraphy Electric Gold Checkmark -->
+              <g id="goldCheckGroup" class="gold-check-glow">
+                <path id="goldCheck" fill="url(#goldGrad)" mask="url(#checkMask)"
+                  d="M 196,166 C 222,194 256,227 280,240 C 320,234 472,183 710,50 C 710,50 706,56 701,59 C 478,194 326,254 284,254 C 257,254 230,223 192,176 C 189,170 191,164 196,166 Z" />
+              </g>
+
+              <!-- Fine glowing dust layer -->
+              <g id="stardustLayer"></g>
+
+              <!-- Authentic 3D origami paper plane with dynamic banking, pitch & yaw -->
+              <g id="paperPlane" opacity="0" style="filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 18px #00F0FF) drop-shadow(0 0 32px rgba(0, 240, 255, 0.75));">
+                <g id="planeBody">
+                  <!-- Port Left Wing -->
+                  <path id="planeWingLeft"
+                    d="M 46.35 0 L -15.44 -43.50 C -28.54 -52.10, -45.64 -43.95, -47.94 -29.21 L -29.73 -2.87 L 17.72 0 Z"
+                    fill="#EAF4FD" />
+                  <!-- Starboard Right Wing -->
+                  <path id="planeWingRight"
+                    d="M 46.35 0 L -15.44 43.50 C -28.54 52.10, -45.64 43.95, -47.94 29.21 L -29.73 2.86 L 17.72 0 Z"
+                    fill="#FFFFFF" />
+                  <!-- Underbody Keel Depth Shadow -->
+                  <polygon points="17.72,0 -29.73,-2.2 -29.73,2.2" fill="#70B8F8" opacity="0.65" />
+                  <!-- Glowing Neon Cyan Fuselage Spine -->
+                  <line x1="46.35" y1="0" x2="-29.73" y2="0" stroke="#00F0FF" stroke-width="2.6" opacity="0.95" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="splash-loader">
+          <button type="button" class="splash-enter" id="splash-enter">Enter</button>
+        </div>
+      </div>
+
+      <div class="splash-footer">
+        <span>A product by</span>
+        <a href="https://thevibecheckproject.com" target="_blank" rel="noopener noreferrer" class="splash-footer-link">
+          TheVibeCheckProject.com
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Icons used more than once: <svg class="i"><use href="#i-name"/></svg> (the plane is Lite's own icon, icons/) -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-plane" viewBox="510 474 107 107">
+        <g transform="rotate(60 563.5 527.5)">
+          <path d="M560.611 481.384C562.003 479.263 565.113 479.263 566.505 481.384L607.063 543.177C615.657 556.272 607.507 573.375 592.766 575.676L566.422 557.462V510.018C566.422 508.436 565.14 507.154 563.558 507.154C561.976 507.154 560.693 508.436 560.693 510.018V557.462L534.349 575.676C519.609 573.375 511.459 556.272 520.053 543.177L560.611 481.384Z" fill="var(--plane-edge, #7fe9ff)"/>
+          <path d="M563.558 481.384L563.558 557.462L560.693 557.462L534.349 575.676C519.609 573.375 511.459 556.272 520.053 543.177Z" fill="var(--plane-lit, #e8fdff)"/>
+          <path d="M563.558 481.384L607.063 543.177C615.657 556.272 607.507 573.375 592.766 575.676L566.422 557.462L563.558 557.462Z" fill="var(--plane-shade, #3fb9e8)"/>
+        </g>
+      </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5 6 15.2A7.5 7.5 0 1 1 20 11.5Z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.8 4.6 4.6L19.5 7"/></symbol>
+      <symbol id="i-todo" viewBox="0 0 24 24"><path d="m3.5 6.5 1.8 1.8L8.5 5M3.5 16l1.8 1.8 3.2-3.3M12.5 7H20.5M12.5 16.5h8"/></symbol>
+      <symbol id="i-memory" viewBox="0 0 24 24"><path d="M6 4.5h9l3.5 3.5v11.5H6zM9.5 11h5.5M9.5 14.8h5.5"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 3.5v4.5M15 3.5v4.5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v3.5"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4"/><path d="M11 18h2"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7.5h9.5M18.5 7.5H20M4 16.5h1.5M10.5 16.5H20"/><circle cx="16" cy="7.5" r="2.4"/><circle cx="8" cy="16.5" r="2.4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.8 13.5h9.4l.8-13.5M10.3 10.5v6M13.7 10.5v6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.6 10.8c.5.4.8 1 .8 1.6v1.6h5.6v-1.6c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3.5Z"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 5 2 6.5 2 6.5h-15s2-1.5 2-6.5M10.3 19.8a2 2 0 0 0 3.4 0"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.4"/><path d="M4 10h16M8.5 3.2v4M15.5 3.2v4"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 18.5v-12h6l2 2.5h9v9.5z"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+      <symbol id="i-google" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.85z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="app-container">
+
+    <!-- Sidebar -->
+    <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="/static/img/aoal-desktop.svg" alt="" width="36" height="36">
+        <div class="brand-title">AlwaysOnAgent <span class="brand-lite">Lite</span></div>
+      </div>
+
+      <nav class="nav-menu" id="nav-menu" aria-label="Main">
+        <button class="nav-item active" id="nav-chat" type="button" data-tab="tab-chat" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button>
+        <button class="nav-item" id="nav-tasks" type="button" data-tab="tab-tasks"><svg class="i" aria-hidden="true"><use href="#i-todo"/></svg><span>To-do</span><span class="nav-count" id="nav-task-count" hidden></span></button>
+        <button class="nav-item" id="nav-memory" type="button" data-tab="tab-memory"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg><span>Memory &amp; notes</span></button>
+        <button class="nav-item" id="nav-integrations" type="button" data-tab="tab-integrations"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span>Connections</span></button>
+        <button class="nav-item" id="nav-phone" type="button" data-tab="tab-phone"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span>Connect Phone</span></button>
+        <button class="nav-item nav-plane" id="nav-plane" type="button" hidden><svg class="i i-plane" aria-hidden="true"><use href="#i-plane"/></svg><span id="nav-plane-name">Take the tour</span></button>
+        <button class="nav-item" id="nav-settings" type="button" data-tab="tab-settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
+      </nav>
+
+      <a class="sidebar-update" id="sidebar-update" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+
+      <!-- Which free AI answers; without a key it's the way to add one (app.js: showStatus) -->
+      <button class="agent-status" id="status-indicator" type="button">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-words"><strong id="status-title">Nova is ready</strong><span id="sidebar-model-name">Checking…</span></span>
+      </button>
+
+      <a class="sidebar-credit" href="https://thevibecheckproject.com" target="_blank" rel="noopener noreferrer">Made by <span>TheVibeCheckProject.com</span></a>
+    </aside>
+
+    <!-- Main View -->
+    <main class="main-view">
+      <!-- One title for each screen, and only that screen's own actions (data-for) -->
+      <header class="topbar">
+        <button class="menu-button" id="btn-menu" type="button" aria-label="Open the menu" aria-expanded="false" aria-controls="sidebar">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg>
+        </button>
+        <h1 class="view-title" id="current-view-title">Chat with Nova</h1>
+        <div class="topbar-actions">
+          <button class="btn-quiet" id="btn-clear-chat" type="button" data-for="tab-chat"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Clear chat</button>
+          <div class="segments" role="group" aria-label="Which to-dos to show" data-for="tab-tasks" hidden>
+            <button type="button" class="segment active" id="task-filter-pending" data-filter="pending" aria-pressed="true">To do</button>
+            <button type="button" class="segment" id="task-filter-completed" data-filter="completed" aria-pressed="false">Done</button>
+            <button type="button" class="segment" id="task-filter-all" data-filter="all" aria-pressed="false">All</button>
+          </div>
+          <button class="btn-secondary" id="btn-add-note-modal" type="button" data-for="tab-memory" hidden><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New note</button>
+        </div>
+      </header>
+
+      <!-- 1. CHAT -->
+      <section class="tab-content active" id="tab-chat">
+        <!-- A reminder or something Nova noticed, until it's read -->
+        <div class="notice-lane"><div id="proactive-notice-banner" class="proactive-banner" role="status" style="display: none;">
+          <svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>
+          <div class="proactive-banner-content" id="proactive-banner-text"></div>
+          <button class="btn-secondary" id="btn-banner-done" type="button" hidden>It's done</button>
+          <button class="btn-quiet" id="btn-dismiss-banner" type="button">Got it</button>
+        </div></div>
+
+        <div class="chat-scroll-area" id="chat-messages" role="log" aria-label="Conversation">
+          <!-- The welcome, or the conversation (app.js) -->
+        </div>
+
+        <form class="chat-form" id="chat-form">
+          <label class="visually-hidden" for="chat-input" id="chat-input-label">Message Nova</label>
+          <div class="composer">
+            <textarea class="chat-input" id="chat-input" rows="1" placeholder="Ask Nova anything" autocomplete="off" enterkeyhint="send"></textarea>
+            <button class="composer-ideas" id="btn-ideas" type="button" popovertarget="ideas"><svg class="i" aria-hidden="true"><use href="#i-idea"/></svg><span>Ideas</span></button>
+            <button class="btn-send" id="btn-send-chat" type="submit" title="Send"><svg class="i-plane" aria-hidden="true"><use href="#i-plane"/></svg><span class="visually-hidden">Send</span></button>
+          </div>
+        </form>
+
+        <!-- Things to ask, one press away (native popover: Esc or a click outside closes it) -->
+        <div class="ideas" id="ideas" popover>
+          <p class="ideas-title">Things you can ask</p>
+          <button type="button" class="prompt-pill" data-prompt="What's on my task list today?">What's on my to-do list?</button>
+          <button type="button" class="prompt-pill" data-prompt="Search for documents in my Documents folder">Find a file in my Documents</button>
+          <button type="button" class="prompt-pill" data-prompt="Search the latest AI tech news today">What's new in AI today?</button>
+          <button type="button" class="prompt-pill" data-prompt="What are you proactively tracking for me?">What are you keeping an eye on for me?</button>
+          <button type="button" class="prompt-pill" data-prompt="What's my system status right now?">How is my computer doing?</button>
+        </div>
+      </section>
+
+      <!-- 2. TO-DO (separate from notes) -->
+      <section class="tab-content" id="tab-tasks">
+        <div class="page">
+          <form class="add-task" id="add-task-form">
+            <label class="visually-hidden" for="new-task-title">Something to do</label>
+            <input type="text" id="new-task-title" class="form-input" placeholder="Add something to do" autocomplete="off" enterkeyhint="done">
+            <div class="add-task-details">
+              <label for="new-task-due">Due</label>
+              <input type="date" id="new-task-due" class="form-input">
+              <label for="new-task-priority">Priority</label>
+              <select id="new-task-priority" class="form-input">
+                <option value="medium">Normal</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+              <button class="btn-primary" id="btn-create-task" type="submit">Add</button>
+            </div>
+          </form>
+          <div id="tasks-list-container"><!-- Grouped by when they're due (app.js: loadTasks) --></div>
+          <div id="upcoming-container"><!-- Reminders, and what Nova is keeping an eye on (app.js: loadUpcoming) --></div>
+        </div>
+      </section>
+
+      <!-- 3. CONNECTIONS: what Nova may use -->
+      <section class="tab-content" id="tab-integrations">
+        <div class="page">
+          <p class="page-intro">Nova works without any of these. Turn on only what you want it to use, and turn it off whenever you like.</p>
+          <ul class="connections" id="integrations-cards-container"></ul>
+        </div>
+      </section>
+
+      <!-- 4. MEMORY & NOTES -->
+      <section class="tab-content" id="tab-memory">
+        <div class="page">
+          <section class="group" aria-labelledby="memories-heading">
+            <h2 id="memories-heading">What <span data-agent>Nova</span> knows about you</h2>
+            <p class="group-intro">Picked up while you chat. Remove anything you'd rather it forgot.</p>
+            <ul class="facts" id="memories-grid"></ul>
+          </section>
+          <section class="group" aria-labelledby="notes-heading">
+            <h2 id="notes-heading">Your notes</h2>
+            <div class="notes" id="notes-grid"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- 5. CONNECT PHONE -->
+      <section class="tab-content" id="tab-phone">
+        <div class="page">
+          <p class="page-intro" id="phone-intro">Talk to Nova from your phone, over your home Wi-Fi. There's no app to install.</p>
+
+          <!-- Phone access off: what turning it on means, and the Windows box it brings up -->
+          <div id="phone-off-view" class="phone-off" style="display: none;">
+            <div>
+              <h2>Phone access is off</h2>
+              <p>Right now only this computer can use <span data-agent>Nova</span>. When you turn it on, Windows asks if Lite can use your network. Click <strong>Allow</strong>.</p>
+              <button class="btn-primary" id="btn-phone-on" type="button">Turn on phone access</button>
+            </div>
+            <img src="/static/img/firewall_allow.png" alt="The Windows Security box, with Allow circled">
+          </div>
+
+          <div class="phone-pair">
+            <div class="qr-box" id="phone-on-qr">
+              <img id="phone-qr-img" src="data:," alt="The code to scan with your phone" width="220" height="220">
+              <div class="qr-url-text" id="phone-url-text">Making your code…</div>
+            </div>
+            <ol class="steps" id="phone-on-steps">
+              <li>
+                <strong id="phone-step1-title">Use the same Wi-Fi</strong>
+                <span id="phone-step1-text">Your phone and this computer need to be on the same Wi-Fi.</span>
+              </li>
+              <li>
+                <strong>Scan the code</strong>
+                <span>Open your phone's camera, point it at the code, and tap the link that shows up.</span>
+              </li>
+              <li>
+                <strong>Keep it on your home screen</strong>
+                <span>On iPhone, tap Share, then "Add to Home Screen". On Android, tap the menu, then "Install app".</span>
+              </li>
+            </ol>
+          </div>
+
+          <p class="aside" id="phone-anywhere-hint"><strong>Want it away from home too?</strong> Install <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale</a> (free) on this computer and your phone, and sign in to both with the same account. The code changes to one that works anywhere.</p>
+
+          <section class="group" id="phone-on-reset" aria-labelledby="lost-heading">
+            <h2 id="lost-heading">Lost a phone?</h2>
+            <p class="group-intro">Disconnect every phone at once. You get a new code to scan on the ones you still use.</p>
+            <div class="actions">
+              <button class="btn-secondary" id="btn-reset-phones" type="button">Disconnect all phones</button>
+              <button class="btn-secondary" id="btn-phone-off" type="button">Turn off phone access</button>
+            </div>
+            <p class="note-line" id="reset-phones-status" role="status"></p>
+          </section>
+        </div>
+      </section>
+
+      <!-- 6. SETTINGS -->
+      <section class="tab-content" id="tab-settings">
+        <div class="page">
+          <section class="setting">
+            <div class="setting-about"><h2>Names</h2><p>What to call you, and what you call your assistant.</p></div>
+            <div class="setting-body field-pair">
+              <div class="field"><label for="setting-user-name">Your name</label><input type="text" class="form-input" id="setting-user-name" placeholder="Friend" autocomplete="given-name"></div>
+              <div class="field"><label for="setting-assistant-name">Your assistant's name</label><input type="text" class="form-input" id="setting-assistant-name" placeholder="Nova" autocomplete="off"></div>
+            </div>
+          </section>
+
+          <section class="setting">
+            <div class="setting-about"><h2>Free AI</h2><p>A key is like a password that lets Lite use an AI for free. No card, no bill. One is enough; two means a backup when the first is busy.</p></div>
+            <div class="setting-body">
+              <div class="field">
+                <div class="field-top"><label for="setting-gemini-key">Google Gemini key</label><span class="key-saved" id="key-saved-gemini" hidden>Saved</span><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a></div>
+                <div class="input-with-action">
+                  <input type="password" class="form-input" id="setting-gemini-key" placeholder="Paste your key" autocomplete="off" spellcheck="false" aria-describedby="msg-gemini-settings">
+                  <button class="btn-secondary" id="btn-test-gemini-settings" type="button">Test</button>
+                </div>
+                <div class="key-validation-msg" id="msg-gemini-settings" role="status"></div>
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="setting-groq-key">Groq key, for backup</label><span class="key-saved" id="key-saved-groq" hidden>Saved</span><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Get a free key</a></div>
+                <div class="input-with-action">
+                  <input type="password" class="form-input" id="setting-groq-key" placeholder="Paste your key" autocomplete="off" spellcheck="false" aria-describedby="msg-groq-settings">
+                  <button class="btn-secondary" id="btn-test-groq-settings" type="button">Test</button>
+                </div>
+                <div class="key-validation-msg" id="msg-groq-settings" role="status"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="setting">
+            <div class="setting-about"><h2>On-screen help</h2><p>Finds things on your screen, shows you how, or does it for you.</p></div>
+            <div class="setting-body">
+              <!-- "Where is...?" (Point Me): a switch for the on-screen finder -->
+              <div class="switch-row">
+                <div class="switch-text">
+                  <label for="setting-point-me">Help with what's on my screen</label>
+                  <span><span id="plane-keys">Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd> anywhere</span>, then ask "where's the clock?" or "how do I change my wallpaper?"</span>
+                </div>
+                <input type="checkbox" class="switch" role="switch" id="setting-point-me" checked>
+              </div>
+              <div class="switch-row">
+                <div class="switch-text">
+                  <label for="setting-plane-button">Keep the button at the edge of my screen</label>
+                  <span>Click it to ask, instead of the keys. Drag it wherever you like. Windows only.</span>
+                </div>
+                <input type="checkbox" class="switch" role="switch" id="setting-plane-button" checked>
+              </div>
+              <div id="my-lessons" class="lessons" hidden>
+                <h3>Things it taught you</h3>
+                <p>Ask again and you get the same steps, faster. They stay on this computer.</p>
+                <ul id="my-lessons-list"></ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="setting">
+            <div class="setting-about"><h2>Closing the window</h2></div>
+            <div class="setting-body">
+              <div class="switch-row">
+                <div class="switch-text">
+                  <label for="setting-minimize-to-tray">Keep running in the background</label>
+                  <span>Reminders, on-screen help and your phone keep working after you close the window. Lite stays by the clock.</span>
+                </div>
+                <input type="checkbox" class="switch" role="switch" id="setting-minimize-to-tray" checked>
+              </div>
+              <div class="actions"><button class="btn-secondary btn-danger" id="btn-quit-app" type="button">Quit Lite completely</button></div>
+            </div>
+          </section>
+
+          <!-- Backup & restore (core/backup.py): this computer only -->
+          <section class="setting" id="backup-section">
+            <div class="setting-about"><h2>Backup</h2><p>One file with your chats, memories, notes, to-dos, reminders, lessons and settings.</p></div>
+            <div class="setting-body">
+              <div class="actions">
+                <a class="btn-secondary" id="btn-backup" href="/api/backup" download>Save a backup</a>
+                <button class="btn-secondary" id="btn-restore" type="button">Restore a backup…</button>
+                <input type="file" id="restore-file" accept=".zip,application/zip" hidden>
+              </div>
+              <p class="note-line">Your AI keys, Google sign-in and phones aren't in the file. Add those again after restoring.</p>
+              <p class="note-line" id="backup-status" role="status"></p>
+            </div>
+          </section>
+
+          <!-- Version and updates (core/updates.py) -->
+          <section class="setting">
+            <div class="setting-about"><h2>Updates</h2><p>You're on <span id="app-version">…</span>. <span id="update-status" role="status"></span></p></div>
+            <div class="setting-body">
+              <div class="switch-row">
+                <div class="switch-text">
+                  <label for="setting-check-updates">Tell me when a new version is out</label>
+                  <span>Lite asks GitHub twice a day at most. Nothing about you is sent.</span>
+                </div>
+                <input type="checkbox" class="switch" role="switch" id="setting-check-updates" checked>
+              </div>
+              <div class="actions"><button class="btn-secondary" id="btn-check-updates" type="button">Check now</button></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Only there once something's been changed (app.js: settingsChanged) -->
+        <div class="save-bar" id="save-bar" hidden>
+          <span id="save-bar-text" role="status">You have unsaved changes.</span>
+          <button class="btn-quiet" id="btn-undo-settings" type="button">Undo</button>
+          <button class="btn-primary" id="btn-save-settings" type="button">Save</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FIRST-RUN SETUP: one plain step at a time (static/js/setup.js fills #setup-step) -->
+    <!-- Native <dialog>: setup.js still drives it through style.display, which app.js mirrors into showModal()/close() (see the MutationObserver in app.js). closedby="none" — first-run setup is blocking, with no light-dismiss or Esc. -->
+    <dialog class="app-dialog" id="onboarding-modal" closedby="none" aria-labelledby="onboarding-title">
+      <div class="onboarding-card setup-wizard">
+        <aside class="setup-rail pywebview-drag-region">
+          <div class="setup-wordmark">Always<span class="on">On</span><span class="agent">Agent</span></div>
+          <div class="setup-kicker" id="onboarding-title">Setup</div>
+          <ol class="setup-flight" id="setup-progress"></ol>
+          <div class="setup-note">You can change any of this<br>later in Settings.</div>
+          <a class="setup-credit" href="https://thevibecheckproject.com" target="_blank" rel="noopener noreferrer">Made by <span>TheVibeCheckProject.com</span></a>
+        </aside>
+        <section class="setup-main">
+          <!-- Only in its own borderless window (run.py), which has no title bar to close it with -->
+          <button type="button" class="window-close" id="setup-close" aria-label="Close">&times;</button>
+          <div class="setup-step" id="setup-step"></div>
+          <div class="setup-nav">
+            <button type="button" class="setup-back" id="setup-back">&larr; Back</button>
+            <div class="setup-choices" id="setup-choices"></div>
+            <button type="button" class="setup-button" id="setup-next">Next</button>
+          </div>
+        </section>
+      </div>
+    </dialog>
+
+    <!-- GOOGLE CONNECTION DIALOG -->
+    <!-- Native <dialog> with light dismiss (closedby="any"): click outside or Esc closes it. -->
+    <dialog class="app-dialog" id="google-modal" closedby="any" aria-labelledby="google-modal-title">
+      <div class="sheet sheet-wide">
+        <div class="sheet-head">
+          <div>
+            <h2 id="google-modal-title">Gmail and Google Calendar</h2>
+            <p>Lite can only read them. It can't send, delete or change anything.</p>
+          </div>
+          <button class="btn-icon" id="btn-close-google-modal" type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+
+        <!-- Connected or not -->
+        <div id="google-status-banner"></div>
+
+        <!-- Shown when this copy of Lite comes with its own Google client -->
+        <div id="google-builtin-view" style="display: none;">
+          <p>This version is ready to connect. There's nothing to set up at Google.</p>
+          <button class="btn-secondary btn-wide" id="btn-google-signin-builtin" type="button"><svg class="i-google" aria-hidden="true"><use href="#i-google"/></svg>Sign in with Google</button>
+        </div>
+
+        <!-- Shown when they use their own (free) Google Cloud client -->
+        <div id="google-custom-view">
+          <p>Google asks for a one-time setup first. It's free, and only you get access. The emails and events Lite reads to answer you go to your AI provider with your question.</p>
+          <div class="hows">
+            <details class="how" name="google-steps" open>
+              <summary><span class="how-num">1</span>Make a Google Cloud project</summary>
+              <div class="how-body">
+                <p>Open the <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud Console</a>, make a project called <code>AlwaysOnAgent</code>, then turn on the <strong>Gmail API</strong> and the <strong>Google Calendar API</strong> in the API Library.</p>
+                <img src="/static/img/walkthrough/google/google_step1_enable_apis.png" alt="Google, step 1" class="walkthrough-img">
+              </div>
+            </details>
+            <details class="how" name="google-steps">
+              <summary><span class="how-num">2</span>Fill in the consent screen</summary>
+              <div class="how-body">
+                <p>Go to the <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener noreferrer">OAuth consent screen</a>, choose <strong>External</strong>, name the app <code>AlwaysOnAgent Lite</code>, and add yourself under <strong>Test Users</strong>.</p>
+                <p><strong>Then publish it</strong>, or Gmail and Calendar disconnect every 7 days: open <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Audience</a> and click <strong>Publish app</strong>. You don't need Google's review to use it yourself. When you sign in, Google says <em>"Google hasn't verified this app"</em>. That's your own app, so click <strong>Advanced</strong>, then <strong>Go to AlwaysOnAgent Lite</strong>.</p>
+                <p>Ask for only these two permissions. Both can read and nothing else:</p>
+                <div class="copy-line"><code>https://www.googleapis.com/auth/gmail.readonly</code><button class="btn-quiet" type="button" data-copy="https://www.googleapis.com/auth/gmail.readonly">Copy</button></div>
+                <div class="copy-line"><code>https://www.googleapis.com/auth/calendar.readonly</code><button class="btn-quiet" type="button" data-copy="https://www.googleapis.com/auth/calendar.readonly">Copy</button></div>
+                <img src="/static/img/walkthrough/google/google_step2_oauth_consent.png" alt="Google, step 2" class="walkthrough-img">
+              </div>
+            </details>
+            <details class="how" name="google-steps">
+              <summary><span class="how-num">3</span>Create a desktop client</summary>
+              <div class="how-body">
+                <p>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Credentials</a>, click <strong>+ CREATE CREDENTIALS</strong> and pick <strong>OAuth client ID</strong>. For <strong>Application type</strong>, choose <strong>Desktop app</strong>.</p>
+                <img src="/static/img/walkthrough/google/google_step3_desktop_client.png" alt="Google, step 3" class="walkthrough-img">
+              </div>
+            </details>
+            <details class="how" name="google-steps">
+              <summary><span class="how-num">4</span>Bring it back here</summary>
+              <div class="how-body">
+                <p>Click the download button to save the <code>credentials.json</code> file and upload it below, or copy the Client ID and Client Secret into the boxes.</p>
+                <img src="/static/img/walkthrough/google/google_step4_download_json.png" alt="Google, step 4" class="walkthrough-img">
+              </div>
+            </details>
+          </div>
+
+          <div class="field">
+            <label for="google-input-client-id">Client ID</label>
+            <input type="text" id="google-input-client-id" class="form-input" placeholder="123456789-…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="google-input-client-secret">Client Secret</label>
+            <input type="password" id="google-input-client-secret" class="form-input" placeholder="GOCSPX-…" autocomplete="off">
+          </div>
+          <div id="google-cred-feedback" class="key-validation-msg" role="status"></div>
+          <div class="actions">
+            <label class="btn-secondary"><input type="file" id="google-cred-file-input" class="visually-hidden" accept=".json">Upload credentials.json</label>
+            <button class="btn-secondary" id="btn-save-google-creds" type="button">Save these</button>
+            <button class="btn-secondary" id="btn-google-signin-custom" type="button"><svg class="i-google" aria-hidden="true"><use href="#i-google"/></svg>Sign in with Google</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- A new note (native <dialog>; Esc closes it. No light dismiss: a stray click shouldn't lose what they typed) -->
+    <dialog class="app-dialog" id="note-dialog" aria-labelledby="note-dialog-title">
+      <form class="sheet" id="note-form">
+        <h2 id="note-dialog-title">New note</h2>
+        <div class="field"><label for="note-title">Title</label><input type="text" class="form-input" id="note-title" required maxlength="200" autocomplete="off"></div>
+        <div class="field"><label for="note-content">Note</label><textarea class="form-input" id="note-content" rows="5" required></textarea></div>
+        <p class="key-validation-msg error" id="note-error" role="status"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn-secondary" id="note-cancel">Cancel</button>
+          <button type="submit" class="btn-primary">Save note</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- One dialog for every "are you sure?" and every message (app.js: askConfirm() and tell()), in place of the
+         browser's confirm()/alert(). A blocking question, so a modal <dialog> opened with showModal(); Esc counts as
+         Cancel, and there's no light dismiss, so a stray click outside isn't taken as an answer. -->
+    <dialog class="app-dialog" id="confirm-dialog" aria-labelledby="confirm-dialog-message">
+      <form method="dialog" class="sheet confirm-card">
+        <h2 id="confirm-dialog-message" class="confirm-message"></h2>
+        <div class="confirm-actions">
+          <button type="submit" value="cancel" class="btn-secondary" id="confirm-dialog-cancel">Cancel</button>
+          <button type="submit" value="ok" class="btn-primary" id="confirm-dialog-ok">OK</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Image Lightbox Modal for Walkthrough Screenshots -->
+    <!-- Native <dialog>: clicking the image (or anywhere in it) closes it; Esc and backdrop click also close. -->
+    <dialog id="image-lightbox" class="app-dialog lightbox-dialog" closedby="any" aria-label="Enlarged walkthrough screenshot">
+      <img id="lightbox-img" src="" alt="Enlarged step walkthrough" />
+    </dialog>
+
+  </div>
+
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/setup.js"></script>
+</body>
+</html>

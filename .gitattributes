@@ -1,0 +1,11 @@
+# Shell scripts must keep Unix line endings, or Mac and Linux can't run them
+*.sh      text eol=lf
+*.command text eol=lf
+# Windows batch files keep Windows line endings
+*.bat     text eol=crlf
+
+# Notes and tools for the AI assistants that help write Lite: not part of what people download or of the public copy
+/.agents          export-ignore
+/AGENTS.md        export-ignore
+/CLAUDE.md        export-ignore
+/skills-lock.json export-ignore

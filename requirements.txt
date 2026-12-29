@@ -1,0 +1,24 @@
+# The exact versions Lite 1.0.0 is tested and built with. pyproject.toml lists the lowest versions that work.
+fastapi==0.115.6
+uvicorn==0.32.1
+pydantic==2.12.5
+pywebview==6.2.1
+pystray==0.19.5
+Pillow==12.3.0
+qrcode==8.2
+ddgs==9.9.2
+python-multipart==0.0.12
+psutil==7.2.2
+pypdf==6.4.0
+# Gmail and Calendar (core/google_integration.py). google-auth talks to Google through requests.
+google-auth==2.48.0
+google-api-python-client==2.187.0
+requests==2.32.5
+# "Where is…?" (core/screen_read.py): Windows' accessibility list and built-in OCR
+uiautomation==2.0.29; sys_platform == "win32"
+winrt-Windows.Media.Ocr==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == "win32"
+winrt-Windows.Storage.Streams==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"
+winrt-Windows.Globalization==3.2.1; sys_platform == "win32"
