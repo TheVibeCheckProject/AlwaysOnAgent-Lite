@@ -393,8 +393,6 @@ def test_a_long_question_stays_inside_the_bar():
     """2026-12-29: past about 60 letters the words ran under the plane and out of the bar."""
     import time
 
-    import numpy as np
-
     from core import neon_bar
     bar = neon_bar.NeonBar(lambda *a: None, lambda: True, lambda: None)
     bar.scale, bar.opened_at, bar.launch_at, bar.busy = 1.0, time.perf_counter() - 1.4, None, False
@@ -406,10 +404,11 @@ def test_a_long_question_stays_inside_the_bar():
 
     def words(text):
         bar.text = text
-        a = np.asarray(bar._render(w, h, bar.opened_at + 1.4, text).convert("RGB")).astype(int)
-        row = a[neon_bar.GLOW + 8:neon_bar.GLOW + neon_bar.PILL_H - 20]
-        return np.where((row.min(axis=2) > 200).any(axis=0))[0]
+        im = bar._render(w, h, bar.opened_at + 1.4, text).convert("RGB")
+        row = im.crop((0, neon_bar.GLOW + 8, w, neon_bar.GLOW + neon_bar.PILL_H - 20))
+        px = row.load()
+        return [x for x in range(row.width) if any(min(px[x, y]) > 200 for y in range(row.height))]     # white ink
     short, long = words("where's the Wi-Fi?"), words("write a short thank-you note to my neighbor for feeding my cat all week")
     plane = bar._plane_x() - neon_bar.PLANE_W / 2
-    assert short.max() < plane and long.max() < plane
-    assert long.max() > plane - 60                       # the end of it, where they're typing, is what shows
+    assert max(short) < plane and max(long) < plane
+    assert max(long) > plane - 60                       # the end of it, where they're typing, is what shows

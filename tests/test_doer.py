@@ -150,6 +150,9 @@ def fakes(monkeypatch):
     monkeypatch.setattr(doer, "_cursor", lambda: doer._mouse_at)
     # An ordinary app in front (not a browser, not a command window), whatever is on the real screen
     monkeypatch.setattr(doer, "_front_window", lambda: {"title": "Some app", "process": "someapp.exe", "rect": None})
+    # An ordinary screen, whatever the real one is: clicks are kept on it (GitHub's test computer has a small one)
+    monkeypatch.setattr(doer, "_screen_bounds", lambda: (0, 0, 1919, 1079))
+    monkeypatch.setattr(doer, "_work_area", lambda: (0, 0, 1919, 1031))
     return {"auto": auto, "overlay": FakeOverlay(), "bar": FakeBar()}
 
 
