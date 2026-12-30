@@ -17,8 +17,11 @@ from core.plane_art import CYAN, PINK, TICK, card, card_place, draw_plane, draw_
 
 CARD_IN_S = 0.25                               # the note fading in
 SETTLE_S = 0.7                                 # then nothing moves while they read and do it
+SLIVER = 1                                     # left uncovered at the bottom: Windows takes something that covers the
+#                                                whole screen for a film, and turns "Do not disturb" on (2026-12-30, live)
 NUDGE_EVERY_S, NUDGE_S = 12.0, 1.2             # "it's still here": one bob now and then
-FINISH_S = 5.0                                 # how long the last note stays
+FINISH_S = 5.0                                 # how long the last note stays, at least
+READ_S = 0.075                                 # and for each letter in it: about how long reading takes a beginner
 
 
 def monitor_all(point: Point) -> Optional[Rect]:
@@ -98,7 +101,8 @@ class RestFrames:
         wing = 40 * scale
         boxes = [(nx, ny - wing, nx + note.width + wing, ny + note.height)]
         if self.ring:
-            boxes.append(monitor_all(spot) or screen)
+            l, t, r, b = monitor_all(spot) or screen
+            boxes.append((l, t, r, b - SLIVER - 1))              # _around() rounds up by one
         self.drawn = None
         if self.ring:
             self.drawn = marker(self.ring, scale=scale, **({"color": color} if color else {}))
@@ -239,7 +243,8 @@ class FinishFrames:
 
     def __init__(self, at: Point, say: str, screen: Rect, scale: float = 1.0):
         s = scale
-        self.scale, self.total, self.intro = scale, FINISH_S, self.FLY_OFF_S
+        self.scale, self.intro = scale, self.FLY_OFF_S
+        self.total = max(FINISH_S, self.FLY_OFF_S + 1 + READ_S * len(say))
         self.note, self.origin = card(say, scale=scale), at
         home = monitor_box(at) or screen
         half = max(self.note.width / 2, 290 * s)                 # room for the sparks on both sides
@@ -309,14 +314,36 @@ class FinishFrames:
         return faded(frame, 1 - (t - end) / 0.6) if t > end else frame
 
 
+def with_buttons(note: Image.Image, which, scale: float):
+    """The note with room under it for its buttons, and where in that they go. They're a window of their own
+    (core/note_buttons.py): the overlay lays it there."""
+    from core.note_buttons import layout
+    _, (w, h) = layout(which, scale)
+    edge = int(16 * scale)                                       # the glow round the note
+    x, y = edge, note.height - edge + int(9 * scale)
+    whole = Image.new("RGBA", (max(note.width, x + w + 2), y + h + 2), (0, 0, 0, 0))
+    whole.paste(note, (0, 0))
+    return whole, (x, y)
+
+
 def step_scenes(origin: Point, rect: Optional[Rect], say: str, step: str, warn: str, close: str, screen: Rect,
                 scale: float = 1.0, panel: Optional[Rect] = None, hint: str = "", keys=(),
-                dim: bool = True) -> List[object]:
+                dim: bool = True, buttons=()) -> List[object]:
     """One step of a lesson: the flight there, then the circle and the note until something newer replaces them."""
+    color, least, row = PINK if warn else None, 0, (0, 0)
+    if buttons:
+        from core.note_buttons import layout
+        least = layout(buttons, scale)[1][0]
+    note = card(say, step, close, edge=color if color and not panel else CYAN, warn=warn, hint=hint, scale=scale, keys=keys,
+                least=least)
+    if buttons:
+        note, row = with_buttons(note, buttons, scale)
     if panel:
-        return [PointInFrames(origin, rect, card(say, step, close, hint=hint, warn=warn, scale=scale, keys=keys), panel, screen,
-                              scale)]
-    color = PINK if warn else None
-    note = card(say, step, close, edge=color or CYAN, warn=warn, hint=hint, scale=scale, keys=keys)
-    rest = RestFrames(rect, note, screen, scale, color, near=origin, dim=dim)
-    return [FlyFrames(origin, rect, screen, scale, color), rest] if rect else [rest]
+        last = PointInFrames(origin, rect, note, panel, screen, scale)
+        after = last.FLIGHT_S * 0.7
+    else:
+        last, after = RestFrames(rect, note, screen, scale, color, near=origin, dim=dim), 0.1
+    if buttons:                                                   # (which, where on the screen, how big), and when
+        last.buttons = tuple(buttons), (last.note_at[0] + row[0], last.note_at[1] + row[1]), scale
+        last.buttons_after = after
+    return [last] if panel or not rect else [FlyFrames(origin, rect, screen, scale, color), last]

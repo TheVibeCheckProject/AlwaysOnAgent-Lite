@@ -132,6 +132,14 @@ class DesktopApp:
             except Exception:
                 pass
 
+    def tell_the_maker(self):
+        """The button on a lesson that got stuck: Lite's window, with the report to read and send (core/report.py)."""
+        self.show_window()
+        try:
+            self.window.evaluate_js("openReport()")
+        except Exception as e:
+            logger.warning(f"Couldn't open the report: {e}")
+
     def hide_window(self):
         if self.window:
             try:
@@ -147,6 +155,7 @@ class DesktopApp:
             ui = PointMeUI()
             if ui.setup():
                 self.point_me = server_app.plane_hook = ui
+                ui.teacher.tell = self.tell_the_maker
         except Exception as e:                    # never lets this stop Lite from starting
             logger.warning(f"Where is…? couldn't start: {e}")
 

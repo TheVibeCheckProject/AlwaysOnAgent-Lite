@@ -82,6 +82,7 @@ PLACES: Tuple[Place, ...] = (
           ("display", "screen", "brightness", "monitor", "resolution")),
     _page("night light", "night light", "nightlight", ("night light",)),
     _page("wallpaper", "wallpaper", "personalization-background", (), ("wallpaper", "background")),
+    _page("personalization", "personalization", "personalization", ("personalisation", "customization"), ("personalization",)),
     _page("themes", "theme", "themes", (), ("theme", "themes")),
     _page("colours", "colour", "colors", (), ("color", "colors", "colour", "colours", "dark mode")),
     _page("lock screen", "lock screen", "lockscreen", ("lock screen",)),
@@ -125,7 +126,7 @@ _ASK = re.compile(rf"^(?:(?P<show>{_SHOW})|(?P<go>{_GO}))\s+(?P<name>\S.*)$")
 _OF_IT = re.compile(r"^(?:what\s+is\s+on|what's\s+on|everything\s+on|all\s+the\s+(?:stuff|icons|things)\s+on|"
                     r"the\s+(?:stuff|icons|things)\s+on|what\s+is\s+in|what's\s+in|everything\s+in)\s+")
 _TAIL = re.compile(r"\s+(?:please|for\s+me|now|again|real\s+quick|quickly|"
-                   r"(?:on|of|for|in)\s+(?:my|the|this)\s+(?:computer|pc|laptop|machine))$")
+                   r"(?:on|of|for|in)\s+(?:my|the|this)\s+(?:computer|pc|laptop|machine)|in\s+(?:my\s+|the\s+)?(?:windows\s+)?settings)$")
 _ARTICLE = re.compile(r"^(my|our|the|this|a|all\s+my|all\s+the|windows)\s+")
 
 _THINGS = r"(?:windows|apps|programs|tabs\s+and\s+windows|stuff)"
@@ -164,7 +165,7 @@ def _clean(text: str, whole: bool = False) -> str:
     """Small letters, no punctuation, and (unless whole) without the "please" and "on my computer" at the end."""
     t = tidy(text).lower().replace("\u2019", "'")
     t = re.sub(r"[^\w'\s]+", " ", t.replace("wi-fi", "wifi").replace("&", " and "))
-    t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"i{2,}", "i", re.sub(r"\s+", " ", t)).strip()       # "settiings": a key that sticks
     while not whole and (shorter := _TAIL.sub("", t)) != t:
         t = shorter
     return t

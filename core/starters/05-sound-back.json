@@ -1,0 +1,46 @@
+{
+ "id": "sound-back",
+ "goal": "get the sound back",
+ "offer": true,
+ "ask": [
+  "sound|audio|volume no|back|gone|working|work|quiet|louder|low|missing|stopped|lost|fix|up|turn|hear",
+  "hear can't|cannot|not|nothing|don't"
+ ],
+ "also": "anything nothing any isn't not doesn't won't there's from coming out speakers can't sound volume no fix raise increase",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click System, on the left",
+   "kind": "ListItem",
+   "name": "System",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Sound",
+   "kind": "ListItem",
+   "name": "Sound",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click the crossed-out speaker to turn the sound on",
+   "kind": "Button",
+   "name": "Unmute volume",
+   "app": "settings",
+   "optional": true
+  },
+  {
+   "do": "drag",
+   "say": "Drag the dot to the right to make it louder",
+   "kind": "Slider",
+   "name": "Adjust the output volume",
+   "app": "settings"
+  }
+ ],
+ "end": "That's it! Still quiet? Check that the right speaker is picked at the top of that page."
+}

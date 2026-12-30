@@ -1,0 +1,34 @@
+{
+ "id": "virus-protection",
+ "goal": "check that virus protection is on",
+ "ask": [
+  "virus|viruses|malware checker|protection|protected|protect|software|program",
+  "antivirus"
+ ],
+ "also": "check have got on working virus viruses antivirus protection protected from against checker software program is that see if know windows any or malware anti",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Privacy & security, on the left",
+   "kind": "ListItem",
+   "name": "Privacy & security",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Windows Security",
+   "kind": "ListItem",
+   "name": "Windows Security",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Look under Virus & threat protection. \"No actions needed\" means it's working. Then click anywhere"
+  }
+ ],
+ "end": "If it said something else, click Virus & threat protection to see what it wants."
+}

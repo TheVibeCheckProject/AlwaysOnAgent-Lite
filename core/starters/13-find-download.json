@@ -1,0 +1,21 @@
+{
+ "id": "find-download",
+ "goal": "find something I downloaded",
+ "offer": true,
+ "ask": [
+  "download|downloads|downloaded find|go|went|where|see|locate"
+ ],
+ "also": "what can't cannot did file files thing things stuff i've find where went go picture photo is are",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Downloads"
+  },
+  {
+   "do": "choose",
+   "say": "Everything you download lands here, usually newest first. Double-click yours to open it",
+   "look": "Can't find it? Type a word from its name in the search box, near the top right of that window."
+  }
+ ],
+ "end": "Next time, just tell me: open my downloads."
+}

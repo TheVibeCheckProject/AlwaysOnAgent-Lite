@@ -1,0 +1,16 @@
+{
+ "id": "bigger-page",
+ "goal": "make a web page bigger",
+ "ask": [
+  "bigger|larger|enlarge|increase|small|tiny website|webpage|site|page|websites|web"
+ ],
+ "also": "text words letters font writing web internet page site website size",
+ "steps": [
+  {
+   "do": "press",
+   "say": "Hold Ctrl and press the plus key",
+   "quiet": false
+  }
+ ],
+ "end": "Do that again for bigger still. To go back to normal, hold Ctrl and press zero."
+}

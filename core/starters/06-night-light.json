@@ -1,0 +1,46 @@
+{
+ "id": "night-light",
+ "goal": "make the screen easier on my eyes at night",
+ "ask": [
+  "night light|screen",
+  "eyes screen|hurt|hurts|hurting|easier|harsh|tired",
+  "blue light"
+ ],
+ "also": "turn on harsh bright at too hurt hurts hurting my easier filter mode warmer warm use set put when by reduce less in the",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click System, on the left",
+   "kind": "ListItem",
+   "name": "System",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Display",
+   "kind": "ListItem",
+   "name": "Display",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click the words Night light",
+   "kind": "Button",
+   "name": "Night light",
+   "app": "settings",
+   "switch": false
+  },
+  {
+   "do": "click",
+   "say": "Click Turn on now",
+   "kind": "Button",
+   "name": "Turn on now",
+   "app": "settings"
+  }
+ ],
+ "end": "Done! The screen is warmer now, which is easier on the eyes."
+}

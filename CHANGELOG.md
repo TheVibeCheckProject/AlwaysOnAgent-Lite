@@ -6,6 +6,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
+### Added
+
+- 30 lessons Lite knows from the first day (Windows 11 in English): bigger words, getting the sound back, Wi-Fi, printing,
+  screenshots, copy and paste, getting back a deleted file and more. They're quick, they work when the free AI is busy,
+  and they work before there's an AI key. Ask in your own words (*the text is too small*). When a button isn't where the
+  lesson expects, the AI takes over; with no key, Lite says the step in words.
+- Lite can read each step aloud, with the voices that come with Windows: free, and the words stay on your computer.
+  Setup asks once, and Settings > On-screen help has the voice and how fast it talks.
+- Buttons under a lesson's note, for when a step goes wrong: *I don't see it* says where to look, then finds another
+  way there; *Go back* leads to the step before; *That's not right* never suggests that again. The loudspeaker reads the
+  step out. When Lite is stuck, it offers to try another way.
+- *Tell the maker*, in Settings and on a lesson that got stuck: a short report of what was asked, where it stopped, and
+  the versions of Lite and Windows. You read it, change it, and press Send it. Nothing goes until you do, and your name
+  isn't on it. Add your email address if you'd like an answer, or send it from your own email instead.
+
+### Changed
+
+- The last note of a lesson stays as long as it takes to read. It went after 5 seconds, however much it said.
+
+### Fixed
+
+- Lessons in File Explorer lost sight of most of the window after the first step, so they fell back on the AI, were slow,
+  or ended early.
+- *Open the personalization in settings* opens that page. It was looked up on the web.
+- Windows turned "Do not disturb" on during a lesson, because Lite's dimmed background covered the whole screen, as a
+  film does.
+
 ## [1.1.0] - 2026-12-29
 
 The first public release.

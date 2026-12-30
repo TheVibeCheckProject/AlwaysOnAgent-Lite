@@ -1,0 +1,38 @@
+{
+ "id": "brightness",
+ "goal": "make the screen brighter or darker",
+ "ask": [
+  "brighter|darker|dimmer|bright|dark|dim|brightness|dull screen|display|monitor|brightness",
+  "brightness change|adjust|turn|increase|lower|raise|brightness"
+ ],
+ "also": "up down change adjust turn increase decrease lower raise or level enough see hard it's",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click System, on the left",
+   "kind": "ListItem",
+   "name": "System",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Display",
+   "kind": "ListItem",
+   "name": "Display",
+   "app": "settings"
+  },
+  {
+   "do": "drag",
+   "say": "Drag the dot right for brighter, or left for darker",
+   "kind": "Slider",
+   "name": "Brightness",
+   "app": "settings",
+   "missing": "I don't see a brightness bar, so your screen has its own buttons for it. Look on its edge or its back."
+  }
+ ],
+ "end": "That's it! Change it any time the same way."
+}

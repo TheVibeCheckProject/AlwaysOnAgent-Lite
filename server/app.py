@@ -43,6 +43,7 @@ from core.local_files import (
     search_documents,
 )
 from core.memory import MemoryDB
+from core import report, voice
 from core.my_lessons import Lessons
 from core.network import generate_qr_base64, get_pairing_url
 from core.ollama_installer import (
@@ -982,7 +983,50 @@ def setup_guide_stop():
     return {"stopped": True}
 
 
-POINT_ME_SETTINGS = {"enabled", "hotkey", "button"}          # "agreed" is set only by the bar itself, after the privacy note
+# ---------------- Reading lessons aloud (core/voice.py). This computer only: it's the one that would talk ----------------
+class VoiceTryRequest(BaseModel):
+    voice: str = ""
+    speed: str = "normal"
+
+
+@app.get("/api/voice")
+def voice_choices():
+    """The voices on this computer. None means there's nothing to offer, and the page doesn't."""
+    return {"voices": voice.names() if plane_hook is not None else [], "favorite": voice.FAVORITE}
+
+
+@app.post("/api/voice/try")
+def voice_try(req: VoiceTryRequest):
+    voice.VOICE.read(voice.SAMPLE, req.voice, req.speed)
+    return {"reading": True}
+
+
+# ---------------- Tell the maker (core/report.py): they read it, change it, and press Send ----------------
+class ReportRequest(BaseModel):
+    text: str
+    reply: str = ""
+    number: str = ""
+
+
+@app.get("/api/report")
+def report_words():
+    return {"text": report.words(), "to": report.TO}
+
+
+@app.post("/api/report")
+def report_send(req: ReportRequest):
+    """They read it and pressed Send it. problem: what to tell them when it didn't go."""
+    problem = report.send(req.text, req.reply, req.number)
+    return {"sent": not problem, "problem": problem}
+
+
+@app.post("/api/report/email")
+def report_email(req: ReportRequest):
+    """Opens a new email in their own email program. Nothing is sent from here."""
+    return {"opened": report.open_email(req.text)}
+
+
+POINT_ME_SETTINGS = {"enabled", "hotkey", "button", "aloud", "voice", "speed"}          # "agreed" is set only by the bar itself, after the privacy note
 
 
 @app.post("/api/settings")

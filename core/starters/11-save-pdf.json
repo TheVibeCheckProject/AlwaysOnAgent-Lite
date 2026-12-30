@@ -1,0 +1,28 @@
+{
+ "id": "save-pdf",
+ "goal": "save this as a PDF",
+ "ask": [
+  "save|make|turn|export|print|create|convert pdf"
+ ],
+ "also": "page document letter email file web webpage website as into out copy picture photo",
+ "steps": [
+  {
+   "do": "press",
+   "say": "Hold Ctrl and press P",
+   "quiet": true
+  },
+  {
+   "do": "choose",
+   "say": "Click the printer's name, then pick Save as PDF or Microsoft Print to PDF"
+  },
+  {
+   "do": "choose",
+   "say": "Click Save or Print"
+  },
+  {
+   "do": "choose",
+   "say": "Pick where to keep it, give it a name, and click Save"
+  }
+ ],
+ "end": "Saved! Now you can email it or keep it like any other file."
+}

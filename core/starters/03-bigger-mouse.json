@@ -1,0 +1,38 @@
+{
+ "id": "bigger-mouse",
+ "goal": "make the mouse arrow bigger",
+ "ask": [
+  "bigger|larger|enlarge|small|tiny mouse|cursor|pointer|arrow",
+  "losing|lose|lost mouse|cursor|pointer|arrow",
+  "see|find can't|cannot|hard mouse|cursor|pointer|arrow"
+ ],
+ "also": "size pointer cursor arrow can't cannot keep hard where change on screen",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Accessibility, on the left",
+   "kind": "ListItem",
+   "name": "Accessibility",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Mouse pointer and touch",
+   "kind": "ListItem",
+   "name": "Mouse pointer and touch",
+   "app": "settings"
+  },
+  {
+   "do": "drag",
+   "say": "Drag the dot to the right until the arrow is easy to see",
+   "kind": "Slider",
+   "name": "Size",
+   "app": "settings"
+  }
+ ],
+ "end": "There! That arrow will be easier to find."
+}

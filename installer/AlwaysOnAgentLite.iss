@@ -3,7 +3,7 @@
 ; are kept on uninstall, so reinstalling or updating never loses anything.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.2.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\AlwaysOnAgent-Lite"

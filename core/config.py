@@ -35,7 +35,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # "Where is…?": a hotkey from any app, then the plane circles what you asked about (docs/dev/FEATURE_POINT_ME.md).
     # agreed: the privacy note was read (nothing is read from the screen before that)
     # button: the plane at the edge of the screen (core/plane_button.py)
-    "point_me": {"enabled": True, "hotkey": "ctrl+alt+space", "agreed": False, "button": True},
+    "point_me": {"enabled": True, "hotkey": "ctrl+alt+space", "agreed": False, "button": True,
+                 "aloud": False, "voice": "", "speed": "normal"},
     # "Fill in the form": the user's details, filled into form boxes by the bar.
     # Empty by default; the owner fills them in, or the agent chat learns them.
     # Never a password, and the form is never submitted.

@@ -38,6 +38,11 @@ LOCAL_ONLY = {
     ("GET", "/api/plane/tour"),
     ("POST", "/api/plane/tour"),
     ("POST", "/api/setup/copied"),
+    ("GET", "/api/voice"),
+    ("GET", "/api/report"),                 # what they last asked for help with
+    ("POST", "/api/report"),                # sends it
+    ("POST", "/api/report/email"),          # opens their own email program
+    ("POST", "/api/voice/try"),
 }
 
 

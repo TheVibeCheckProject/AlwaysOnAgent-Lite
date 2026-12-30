@@ -1,0 +1,49 @@
+{
+ "id": "clock",
+ "goal": "fix the clock",
+ "ask": [
+  "clock|time wrong|fix|change|set|right|correct|off|zone|slow|fast|behind|ahead"
+ ],
+ "also": "time zone date and clock change set isn't not is it's says on",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Time & language, on the left",
+   "kind": "ListItem",
+   "name": "Time & language",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Date & time",
+   "kind": "ListItem",
+   "name": "Date & time",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click this switch, so Windows keeps the time for you",
+   "kind": "Button",
+   "name": "Set time automatically",
+   "app": "settings",
+   "switch": true,
+   "optional": true
+  },
+  {
+   "do": "scroll",
+   "say": "Scroll down a little"
+  },
+  {
+   "do": "click",
+   "say": "Click Sync now",
+   "kind": "Button",
+   "name": "Sync now",
+   "app": "settings"
+  }
+ ],
+ "end": "Is the hour still wrong? Pick your own area beside Time zone, on that same page."
+}

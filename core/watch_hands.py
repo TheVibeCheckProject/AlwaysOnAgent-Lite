@@ -56,6 +56,7 @@ class Hands:
     def __init__(self, sampler: Callable[[], Callable[[], Sample]] = windows_sampler,
                  clock: Callable[[], float] = time.monotonic):
         self._sampler, self._clock = sampler, clock
+        self.over: Callable[[Tuple[int, int]], str] = lambda at: ""       # the button of ours at a spot, by its name
 
     def begin(self) -> None:
         """Forgets what was pressed before now."""
@@ -79,7 +80,7 @@ class Hands:
         or with the other button)."""
         on_it = rect is not None and (rect[0] - NEAR_PX <= click.at[0] <= rect[2] + NEAR_PX
                                       and rect[1] - NEAR_PX <= click.at[1] <= rect[3] + NEAR_PX)
-        if do == "note" or on_it and do != "type" and click.right == (do == "right_click"):
+        if do in ("note", "choose") or on_it and do != "type" and click.right == (do == "right_click"):
             return "done"
         return "" if on_it else "elsewhere"
 
@@ -109,7 +110,7 @@ class Hands:
     def wait(self, do: str, rect: Optional[Rect], stop: threading.Event, seconds: float) -> str:
         """Blocks until something happens: "done" (they clicked or dragged it, with the button asked for), "elsewhere" (they
         clicked something else), "keys" (they typed, pressed or scrolled, then paused), "esc", "stopped" or
-        "timeout". For "note", any click is "done"."""
+        "timeout", or the name of a button of Lite's own (core/note_buttons.py). For "note", and for "choose" (theirs to pick), any click is "done"."""
         sample = self._sampler()                               # made here: it belongs to this thread
         before, started = sample(), self._clock()
         if before.esc:
@@ -122,7 +123,7 @@ class Hands:
                 return "esc"
             clicked = (now.left and not before.left) or (now.right and not before.right)
             if clicked:
-                what = self.judge(do, rect, now)
+                what = self.over(now.at) or self.judge(do, rect, now)
                 if what:
                     self._let_go(sample, stop)
                     return what
@@ -132,7 +133,7 @@ class Hands:
                 mouse = now.at != before.at or now.left or now.right or before.left or before.right
                 if not mouse:
                     keyed = t
-            if keyed is not None and t - keyed >= pause and do != "note":
+            if keyed is not None and t - keyed >= pause and do not in ("note", "choose"):
                 return "keys"
             if t - started > seconds:
                 return "timeout"

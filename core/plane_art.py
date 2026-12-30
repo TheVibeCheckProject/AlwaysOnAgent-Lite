@@ -337,9 +337,9 @@ def _rounded(size: Tuple[int, int], box, radius: float) -> Image.Image:
 
 
 def card(say: str, left: str = "", right: str = "", edge=CYAN, warn: str = "", hint: str = "",
-         scale: float = 1.0, keys: Sequence[str] = ()) -> Image.Image:
+         scale: float = 1.0, keys: Sequence[str] = (), least: float = 0) -> Image.Image:
     """The note: what to do in the bar's handwriting on the bar's dark ground, a drawn gold line under it, and two
-    small words at the bottom (which step this is, and how to stop). keys: keyboard keys to draw under the words."""
+    small words at the bottom (which step this is, and how to stop). keys: keyboard keys to draw under the words. least: how wide to be at least (the buttons under it)."""
     s = scale
     big, small = font_for(say, int(BIG * s)), font_for(left + right + warn + hint, int(SMALL * s))
     lines = wrap(say, big, CARD_W * s)
@@ -352,7 +352,7 @@ def card(say: str, left: str = "", right: str = "", edge=CYAN, warn: str = "", h
     pad, step, tiny = CARD_PAD * s, big.size * 1.08, small.size * 1.2
     words = max([big.getlength(t) for t in lines] + [small.getlength(t) for t in warned + hinted]
                 + [small.getlength(left) + small.getlength(right) + 34 * s if foot else 0, caps_w, 120 * s])
-    w = int(words + 2 * pad)
+    w = int(max(words + 2 * pad, least))
     h = int(pad * 0.7 + len(warned + hinted) * tiny + caps_h + len(lines) * step + (16 * s + tiny if foot else 0) + pad * 0.7)
     g = int(16 * s)                                              # room for the glow
     img = Image.new("RGBA", (w + 2 * g, h + 2 * g), (0, 0, 0, 0))

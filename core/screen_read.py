@@ -13,6 +13,7 @@ import asyncio
 import ctypes
 import logging
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
@@ -27,6 +28,7 @@ Rect = Tuple[int, int, int, int]          # left, top, right, bottom
 KINDS = {"Button", "SplitButton", "Hyperlink", "MenuItem", "MenuBar", "TabItem", "ListItem", "TreeItem", "CheckBox",
          "RadioButton", "ComboBox", "Edit", "Text", "Image", "Header", "HeaderItem", "Slider", "Spinner", "Document",
          "ToolBar", "StatusBar", "Thumb", "DataItem", "Hyperlink", "AppBar", "SemanticZoom"}
+AGAIN_S = 0.4                  # before reading a list that broke off once more
 READ_BUDGET = 3000                        # elements visited per window, so a huge page can't stall it
 READ_SECONDS = 2.0                        # and time: an editor's tree took 6 s whole (2026-11-11); the main controls
                                           # come early in the walk, and the answer must be ready by the time they've typed
@@ -109,7 +111,29 @@ def _slider_at(c) -> str:
         return ""
 
 
-def _walk(root, budget: int = READ_BUDGET, seconds: float = READ_SECONDS) -> List[Item]:
+_line = threading.local()
+
+
+def connect() -> None:
+    """This thread's line to Windows' list of what's on screen, open until the thread ends. It used to be closed after
+    every reading; with an earlier reading still in use, as in every lesson, File Explorer then gave a third of its
+    things the next time, and everything after that failed (2026-12-30, the owner's laptop; the same in 1.1.0)."""
+    import uiautomation as auto
+    if getattr(_line, "open", None) is None:
+        _line.open = auto.UIAutomationInitializerInThread()
+
+
+def _walk_well(root) -> List[Item]:
+    """The window's list. When it broke off (something in it went away meanwhile), it's read once more, and the fuller one counts."""
+    broke: List[bool] = []
+    items = _walk(root, broke=broke)
+    if broke:
+        time.sleep(AGAIN_S)
+        items = max(items, _walk(root), key=len)
+    return items
+
+
+def _walk(root, budget: int = READ_BUDGET, seconds: float = READ_SECONDS, broke: Optional[List[bool]] = None) -> List[Item]:
     import uiautomation as auto
 
     items: List[Item] = []
@@ -123,6 +147,8 @@ def _walk(root, budget: int = READ_BUDGET, seconds: float = READ_SECONDS) -> Lis
             break
         except Exception as e:            # one that vanished (a menu closing) must not cost the rest of the list
             logger.info("The accessibility list broke off after %d things: %s", len(items), e)
+            if broke is not None:
+                broke.append(True)
             break
         visited += 1
         if visited > budget or time.time() > stop_at:
@@ -264,36 +290,36 @@ def snapshot(use_ocr: bool = True, on_captured=None) -> Snapshot:
     dpi_aware_thread()
     snap = Snapshot()
     uia: List[Item] = []
-    with auto.UIAutomationInitializerInThread():
-        top = bar = None
-        try:
-            front = auto.GetForegroundControl()
-            top, bar = _not_our_bar(front.GetTopLevelControl() if front is not None else None)
-        except Exception as e:
-            logger.warning("Finding the window in front failed: %s", e)
-        try:
-            snap.image = ImageGrab.grab()
-        except Exception as e:
-            logger.warning("Screenshot failed: %s", e)
-        if on_captured:
-            on_captured()
-        try:
-            if top is not None:
-                snap.window = _clean(top.Name)
-                snap.hwnd = top.NativeWindowHandle or 0
-                r = top.BoundingRectangle
-                if r.right > r.left and r.bottom > r.top:
-                    snap.window_rect = (r.left, r.top, r.right, r.bottom)
-                uia += _walk(top)
-                _mark_cursor(uia)
-        except Exception as e:
-            logger.warning("Reading the accessibility list failed: %s", e)
-        try:                              # on its own: the window in front closing mustn't cost the taskbar too
-            taskbar = auto.PaneControl(searchDepth=1, ClassName="Shell_TrayWnd")
-            if taskbar.Exists(0, 0):
-                uia += _walk(taskbar, budget=400, seconds=0.6)
-        except Exception as e:
-            logger.warning("Reading the taskbar failed: %s", e)
+    connect()
+    top = bar = None
+    try:
+        front = auto.GetForegroundControl()
+        top, bar = _not_our_bar(front.GetTopLevelControl() if front is not None else None)
+    except Exception as e:
+        logger.warning("Finding the window in front failed: %s", e)
+    try:
+        snap.image = ImageGrab.grab()
+    except Exception as e:
+        logger.warning("Screenshot failed: %s", e)
+    if on_captured:
+        on_captured()
+    try:
+        if top is not None:
+            snap.window = _clean(top.Name)
+            snap.hwnd = top.NativeWindowHandle or 0
+            r = top.BoundingRectangle
+            if r.right > r.left and r.bottom > r.top:
+                snap.window_rect = (r.left, r.top, r.right, r.bottom)
+            uia += _walk_well(top)
+            _mark_cursor(uia)
+    except Exception as e:
+        logger.warning("Reading the accessibility list failed: %s", e)
+    try:                              # on its own: the window in front closing mustn't cost the taskbar too
+        taskbar = auto.PaneControl(searchDepth=1, ClassName="Shell_TrayWnd")
+        if taskbar.Exists(0, 0):
+            uia += _walk(taskbar, budget=400, seconds=0.6)
+    except Exception as e:
+        logger.warning("Reading the taskbar failed: %s", e)
     ocr: List[Item] = []
     if use_ocr and snap.image is not None:
         try:

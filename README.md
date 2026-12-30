@@ -2,7 +2,7 @@
 
 <p align="center"><img src=".github/readme/banner.svg" width="100%" alt="AlwaysOnAgent Lite: step-by-step help, right on your screen"></p>
 
-<p align="center"><img src="https://img.shields.io/badge/Windows_10_%2B_11-0078D6?style=for-the-badge" alt="Windows 10 %2B 11"> <img src="https://img.shields.io/badge/free-to_use-10B981?style=for-the-badge" alt="free to use"> <img src="https://img.shields.io/badge/beta-1.1.0-F5B301?style=for-the-badge" alt="beta 1.1.0"> <img src="https://img.shields.io/badge/no_coding-EC4899?style=for-the-badge" alt="no coding"> <img src="https://img.shields.io/badge/916_tests-06B6D4?style=for-the-badge&logo=pytest&logoColor=white" alt="916 tests"> <img src="https://img.shields.io/badge/license-MIT-6E7681?style=for-the-badge" alt="license MIT"></p>
+<p align="center"><img src="https://img.shields.io/badge/Windows_10_%2B_11-0078D6?style=for-the-badge" alt="Windows 10 %2B 11"> <img src="https://img.shields.io/badge/free-to_use-10B981?style=for-the-badge" alt="free to use"> <img src="https://img.shields.io/badge/beta-1.2.0-F5B301?style=for-the-badge" alt="beta 1.2.0"> <img src="https://img.shields.io/badge/no_coding-EC4899?style=for-the-badge" alt="no coding"> <img src="https://img.shields.io/badge/1%2C283_tests-06B6D4?style=for-the-badge&logo=pytest&logoColor=white" alt="1,283 tests"> <img src="https://img.shields.io/badge/license-MIT-6E7681?style=for-the-badge" alt="license MIT"></p>
 
 Ask how to do something on your computer, in your own words. Lite highlights what to click on your **real screen**, one step at a time, until it's done. It also writes for you, finds your files, fills in forms, and remembers what you tell it. It's free, it runs on your computer, and setup takes about 3 minutes, with no coding.
 
@@ -14,7 +14,9 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 
 <img src=".github/readme/h-what-it-does.svg" height="64" alt="What it does">
 
-<img src=".github/readme/d-point.svg" width="28" align="top" alt="">&nbsp; **Shows you how.** *"How do I change my wallpaper?"*, *"help me print this"*, *"the words are too small."* Lite highlights each thing to click and tells you what to do. You do it yourself, so next time you know how.
+<img src=".github/readme/d-point.svg" width="28" align="top" alt="">&nbsp; **Shows you how.** *"How do I change my wallpaper?"*, *"help me print this"*, *"the words are too small."* Lite highlights each thing to click and tells you what to do, out loud if you like. You do it yourself, so next time you know how.
+
+<img src=".github/readme/d-heart.svg" width="28" align="top" alt="">&nbsp; **Helps when a step goes wrong.** Every step has buttons for *I don't see it*, *Go back* and *That's not right*, so you're never left guessing.
 
 <img src=".github/readme/d-eye.svg" width="28" align="top" alt="">&nbsp; **Finds things.** *"Where's the Wi-Fi?"* highlights it on your screen. *"Find my resume"* opens File Explorer with it there.
 
@@ -26,9 +28,9 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 
 <img src=".github/readme/h-see-it-work.svg" height="64" alt="See it work">
 
-<table><tr><td align="center" valign="top" width="50%"><img src=".github/readme/write.jpg" width="100%" alt="A thank-you email Lite wrote"><br><sub><b>Stuck for words?</b> It writes them right where you're typing</sub></td><td align="center" valign="top" width="50%"><img src=".github/readme/form.jpg" width="100%" alt="A sign-up form Lite is filling in"><br><sub><b>Forms</b>: your details in the right boxes. The password and the last click stay yours</sub></td></tr><tr><td align="center" valign="top"><img src=".github/readme/remember.jpg" width="100%" alt="The Memory and notes screen"><br><sub><b>Memory &amp; notes</b>: what it knows about you, yours to change or delete</sub></td><td align="center" valign="top"><img src=".github/readme/help.jpg" width="100%" alt="The help page, handwritten over a dimmed screen"><br><sub><b>Not sure what to ask?</b> Type <i>help</i> and click an example</sub></td></tr></table>
+<table><tr><td align="center" valign="top" width="50%"><img src=".github/readme/write.jpg" width="100%" alt="A thank-you email Lite wrote"><br><sub><b>Stuck for words?</b> It writes them right where you're typing</sub></td><td align="center" valign="top" width="50%"><img src=".github/readme/form.jpg" width="100%" alt="A sign-up form Lite is filling in"><br><sub><b>Forms</b>: your details in the right boxes. The password and the last click stay yours</sub></td></tr><tr><td align="center" valign="top"><img src=".github/readme/remember.jpg" width="100%" alt="The Memory and notes screen"><br><sub><b>Memory &amp; notes</b>: what it knows about you, yours to change or delete</sub></td><td align="center" valign="top"><img src=".github/readme/help.jpg" width="100%" alt="The help page, handwritten over a dimmed screen"><br><sub><b>Not sure what to ask?</b> Type <i>help</i> and click an example</sub></td></tr><tr><td align="center" valign="top"><img src=".github/readme/stuck.jpg" width="100%" alt="A step with buttons under its note: hear it, I don't see it, Go back, That's not right"><br><sub><b>Stuck on a step?</b> Say so, and Lite finds another way</sub></td><td align="center" valign="top"><img src=".github/readme/tell.jpg" width="100%" alt="The Tell the maker window, with a short report and a Send it button"><br><sub><b>Something wrong?</b> Tell the maker, without your name on it</sub></td></tr></table>
 
-<sub>From the tutorial, made with a made-up person and a made-up form.</sub>
+<sub>Made with a made-up person, a made-up form and a made-up problem.</sub>
 
 <img src=".github/readme/h-you-stay-in-charge.svg" height="64" alt="You stay in charge">
 
@@ -40,7 +42,7 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 
 <img src=".github/readme/h-by-the-numbers.svg" height="64" alt="By the numbers">
 
-| **$0**<br><sub>to use, no card needed</sub> | **3 minutes**<br><sub>to set up, about</sub> | **916**<br><sub>tests</sub> | **Esc**<br><sub>stops it, any time</sub> |
+| **$0**<br><sub>to use, no card needed</sub> | **3 minutes**<br><sub>to set up, about</sub> | **1,283**<br><sub>tests</sub> | **Esc**<br><sub>stops it, any time</sub> |
 |:---:|:---:|:---:|:---:|
 
 <a name="quickstart"></a>
@@ -50,7 +52,7 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 You need a computer with Windows 10 or 11, an internet connection, and a free Google account (Lite uses it to get its free AI key; setup shows you how, step by step).
 
 1. Go to the [Lite download page](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/releases/latest) and
-   click **AlwaysOnAgent-Lite-Setup-1.1.0.exe** (under "Assets") to download it.
+   click **AlwaysOnAgent-Lite-Setup-1.2.0.exe** (under "Assets") to download it.
 2. Open the file you downloaded (it's in your **Downloads** folder).
 3. **Windows shows a blue box: "Windows protected your PC."** This is normal for free apps that haven't paid
    Microsoft for a signature. Click **More info**:
@@ -81,7 +83,7 @@ The chat, memory, notes, reminders and phone parts are made to run here too. The
 
 1. Go to the [Lite download page](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/releases/latest) and
    click **Source code (zip)** (under "Assets"). Your Mac unzips it into your **Downloads** folder as a folder called
-   `AlwaysOnAgent-Lite-1.1.0`. Move that folder somewhere you'll keep it, such as your **Documents** folder.
+   `AlwaysOnAgent-Lite-1.2.0`. Move that folder somewhere you'll keep it, such as your **Documents** folder.
 2. Lite needs **Python 3.10 or newer** (Python is the free programming language Lite is written in). If you're not
    sure you have it, go to [python.org/downloads](https://www.python.org/downloads/), click the yellow
    **Download Python** button, open the downloaded file, and click **Continue** until it's installed.
@@ -103,9 +105,9 @@ open while you use Lite: closing it closes Lite.
 
 1. Go to the [Lite download page](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/releases/latest),
    download **Source code (zip)**, and unzip it into your home folder (right-click the file > **Extract Here**).
-2. Open the unzipped `AlwaysOnAgent-Lite-1.1.0` folder in your Files app, right-click an empty space in the folder,
+2. Open the unzipped `AlwaysOnAgent-Lite-1.2.0` folder in your Files app, right-click an empty space in the folder,
    and choose **Open in Terminal**. (A terminal is a window where you type commands. If you don't see that option,
-   press **Ctrl + Alt + T** and type `cd ~/AlwaysOnAgent-Lite-1.1.0`, then press Enter.)
+   press **Ctrl + Alt + T** and type `cd ~/AlwaysOnAgent-Lite-1.2.0`, then press Enter.)
 3. Type this and press **Enter**:
 
    ```
@@ -133,7 +135,8 @@ Setup walks you through everything, one small step at a time:
    has those too, and they're what Mac and Linux use: you paste the key in, and Lite tests it.) Use your own Google
    account: school and work accounts often can't use Google's free AI. If yours can't, setup offers Groq instead, which
    is free too.
-3. On Windows, press **Take the tour** for a quick look at the on-screen help. Your windows step aside while it runs. Click anywhere to go on, or press Esc to stop; your windows come back by themselves. You can see it again any
+3. On Windows, choose whether Lite reads each step aloud. Press **Hear it** first to listen to the voice.
+4. Press **Take the tour** for a quick look at the on-screen help. Your windows step aside while it runs. Click anywhere to go on, or press Esc to stop; your windows come back by themselves. You can see it again any
    time: it's in the menu on the left of the chat.
 
 That's all. Using Lite on your phone and adding a second free AI as a backup are offered at the end, for whenever you
@@ -179,7 +182,15 @@ like.
   this*, *I can't hear anything*, *the words are too small*), and Lite highlights the first
   thing to click, with a note saying what to do, while the rest of the screen dims. You click it, and it shows you the
   next, until you're there. Lite opens an app like Settings for you if the lesson needs it, but never clicks for you.
-  **Esc** stops it. Lessons that go well are kept as buttons, so the next time is quicker (**Settings > On-screen help > Things it taught you**).
+  **Esc** stops it. It already knows 30 common lessons, such as bigger words, getting the sound back, Wi-Fi, printing,
+  screenshots, and getting back a file you deleted. Those are quick and work before you have an AI key (Windows 11 in
+  English). Lessons that go well are kept as buttons, so the next time is quicker (**Settings > On-screen help > Things it taught you**).
+- **Reads the steps aloud (Windows).** Turn it on in **Settings > On-screen help**, and pick a voice and a speed. It uses
+  the voices that come with Windows, so it's free and the words stay on your computer.
+- **When a step goes wrong (Windows).** Under each note: a loudspeaker to hear it, *I don't see it* for where to look or
+  another way, *Go back* for the step before, and *That's not right* so Lite doesn't suggest that again.
+- **Tell the maker.** In **Settings**, and on a lesson that got stuck. Lite writes a short report, you read and change
+  it, and nothing goes until you press **Send it**.
 - **The button (Windows).** Lite's small round button at the edge of your screen: click it instead of pressing the
   shortcut, and drag it wherever you like.
 - **"What's this?" (Windows).** Rest the mouse on something, press the shortcut and ask *what's this?* for a plain
@@ -209,7 +220,11 @@ Windows already keeps a list of the names of the buttons on your screen (screen 
 
 <img src=".github/readme/h-your-privacy.svg" height="64" alt="Your privacy">
 
-Lite has no server of its own and no account. Nothing is sent to us, and there's no tracking.
+Lite has no account, and there's no tracking. The only thing that ever comes to us is a report you choose to send with
+**Tell the maker**: you see every word first, it's sent when you press **Send it**, and your name isn't on it. If you want
+an answer you can add your email address. Reports arrive through Cloudflare, which sees your internet address as any
+website would; we don't store it (a scrambled form is kept for up to a day or so, to stop spam). Our copy there is deleted
+a week or so after it reaches our email.
 The one thing it asks on its own is GitHub's public list of releases, at most twice a day, to tell you about a new
 version (turn it off in Settings).
 
@@ -313,7 +328,8 @@ and this check stops that.
 
 This is a beta: it works well on the Windows 11 laptop it was made on, and it hasn't met yours yet. If something goes wrong, telling us helps the next person.
 
-- [Report a problem or ask a question](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/issues)
+- In Lite, press **Settings > Tell the maker**: no account needed
+- Or [report it on GitHub](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/issues)
 - [What's new in this version](RELEASE_NOTES.md) and the [full change history](CHANGELOG.md)
 - For developers: [running from source, tests and building](docs/dev/DEVELOPING.md)
 

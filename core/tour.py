@@ -153,9 +153,9 @@ def find_clock() -> Optional[Rect]:
     try:
         import uiautomation as auto
         screen_read.dpi_aware_thread()
-        with auto.UIAutomationInitializerInThread():
-            bar = auto.PaneControl(searchDepth=1, ClassName="Shell_TrayWnd")
-            items = screen_read._walk(bar, budget=400, seconds=1.5) if bar.Exists(0, 0) else []
+        screen_read.connect()
+        bar = auto.PaneControl(searchDepth=1, ClassName="Shell_TrayWnd")
+        items = screen_read._walk(bar, budget=400, seconds=1.5) if bar.Exists(0, 0) else []
         return clock_in(items)
     except Exception as e:
         logger.info("Couldn't find the clock: %s", e)

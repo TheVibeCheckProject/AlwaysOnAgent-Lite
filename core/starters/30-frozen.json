@@ -1,0 +1,28 @@
+{
+ "id": "frozen",
+ "goal": "close a program that's stuck",
+ "ask": [
+  "frozen|stuck|froze|freezing|responding|hanging program|app|window|programs",
+  "frozen|stuck|froze close",
+  "won't close program|app|window|it|this",
+  "force close|quit"
+ ],
+ "also": "won't close not isn't quit force program app window stuck frozen that's keeps keep",
+ "steps": [
+  {
+   "do": "choose",
+   "say": "Give it a minute first. Still stuck? Right-click its picture at the bottom of the screen"
+  },
+  {
+   "do": "click",
+   "say": "Click Close window. Anything you hadn't saved in it may be lost",
+   "kind": "MenuItem",
+   "name": "Close window"
+  },
+  {
+   "do": "choose",
+   "say": "Wait a little. If Windows says it isn't responding, click Close the program"
+  }
+ ],
+ "end": "Still there? Save what you can in your other programs, then restart the computer."
+}

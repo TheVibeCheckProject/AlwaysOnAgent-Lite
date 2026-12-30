@@ -1,0 +1,23 @@
+{
+ "id": "taskbar",
+ "goal": "keep a program at the bottom of the screen",
+ "ask": [
+  "pin taskbar",
+  "keep|put|add taskbar program|app|this|it|icon|shortcut",
+  "keep|put|pin this|it|program|app|icon|shortcut bottom"
+ ],
+ "also": "at program app apps programs bottom icon shortcut screen taskbar",
+ "steps": [
+  {
+   "do": "choose",
+   "say": "Open the program first. Then right-click its picture at the bottom of the screen"
+  },
+  {
+   "do": "click",
+   "say": "Click Pin to taskbar",
+   "kind": "MenuItem",
+   "name": "Pin to taskbar"
+  }
+ ],
+ "end": "Now it stays there, even when it's closed. One click opens it."
+}

@@ -1,0 +1,21 @@
+{
+ "id": "save-site",
+ "goal": "save a favorite website",
+ "ask": [
+  "bookmark|bookmarks|favorite|favorites|favourite|favourites save|add|make|put|bookmark|favorite|favourite website|site|page|webpage|this|it|list",
+  "save website|site|webpage"
+ ],
+ "also": "save add put website site page webpage web as later list favorites favourites bookmarks bookmark favorite favourite",
+ "steps": [
+  {
+   "do": "press",
+   "say": "Hold Ctrl and press D",
+   "quiet": false
+  },
+  {
+   "do": "choose",
+   "say": "Click Done to save it"
+  }
+ ],
+ "end": "Saved! Click the star near the top of your browser to find it again."
+}

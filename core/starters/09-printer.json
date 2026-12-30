@@ -1,0 +1,47 @@
+{
+ "id": "printer",
+ "goal": "add a printer",
+ "ask": [
+  "add|set|setup|connect|install|hook printer"
+ ],
+ "also": "up new my wireless install to scanner and a",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Bluetooth & devices, on the left",
+   "kind": "ListItem",
+   "name": "Bluetooth & devices",
+   "app": "settings"
+  },
+  {
+   "do": "scroll",
+   "say": "Scroll down a little"
+  },
+  {
+   "do": "click",
+   "say": "Click Printers & scanners",
+   "kind": "ListItem",
+   "name": "Printers & scanners",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Turn your printer on, then click Add device",
+   "kind": "Button",
+   "name": "Add a printer or scanner",
+   "app": "settings",
+   "or": [
+    "Add device"
+   ]
+  },
+  {
+   "do": "choose",
+   "say": "Wait for your printer's name to show up, then click Add device beside it"
+  }
+ ],
+ "end": "It's ready when it shows in the list of printers."
+}

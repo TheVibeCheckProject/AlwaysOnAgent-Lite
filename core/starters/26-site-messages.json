@@ -1,0 +1,38 @@
+{
+ "id": "site-messages",
+ "goal": "stop websites sending me messages",
+ "ask": [
+  "stop|off|block|rid|disable website|site|websites|sites|browser|chrome|edge notifications|notification|messages|popups|popup|pop|alerts",
+  "messages|notifications|alerts|popups keep|keeps|stop popping|coming|showing"
+ ],
+ "also": "from up turn off stop keep keeps popping ups of rid all web pop showing coming corner windows messages notifications sending",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click System, on the left",
+   "kind": "ListItem",
+   "name": "System",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Notifications",
+   "kind": "ListItem",
+   "name": "Notifications",
+   "app": "settings"
+  },
+  {
+   "do": "scroll",
+   "say": "Scroll down a little"
+  },
+  {
+   "do": "choose",
+   "say": "Find your web browser in the list, like Chrome or Edge, and click its switch to turn it off"
+  }
+ ],
+ "end": "Websites can't pop up messages now. Never call a number one of them gave you."
+}

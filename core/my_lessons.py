@@ -65,8 +65,16 @@ def target(step: Dict[str, Any], snap: Snapshot) -> Optional[Item]:
     if step.get("app") and step["app"] != app_of(snap.window):
         return None
     same = [i for i in snap.items if i.kind == step.get("kind") and not i.off]
-    exact = [i for i in same if i.name.strip().lower() == str(step.get("name", "")).strip().lower()]
+    if "switch" in step:                                          # a row and the switch in it can share a name
+        same = [i for i in same if (i.value in ("on", "off")) == step["switch"]]
+    names = [str(n).strip().lower() for n in [step.get("name", ""), *step.get("or", ())]]
+    exact = [i for i in same if i.name.strip().lower() in names]
     found = exact or [i for i in same if _same_name(i.name, str(step.get("name", "")))]
+    if len(found) > 1 and step.get("switch") is False:            # the row, and the little arrow at its end: the row,
+        row = max(found, key=lambda i: (i.rect[2] - i.rect[0]) * (i.rect[3] - i.rect[1]))          # circled at its words
+        if all(row.rect[0] <= i.rect[0] and i.rect[2] <= row.rect[2] and row.rect[1] <= i.rect[1]
+               and i.rect[3] <= row.rect[3] for i in found):
+            return row
     return found[0] if len(found) == 1 else None
 
 

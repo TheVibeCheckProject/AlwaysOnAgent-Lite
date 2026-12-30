@@ -1,0 +1,30 @@
+{
+ "id": "attach-photo",
+ "goal": "attach a photo to an email",
+ "ask": [
+  "attach photo|photos|picture|pictures|file|files|document",
+  "send|email photo|photos|picture|pictures",
+  "add|put photo|photos|picture|pictures|file|files|document email"
+ ],
+ "also": "attach email mail message an send add put someone attachment",
+ "steps": [
+  {
+   "do": "click",
+   "say": "In the email you're writing, click the paperclip",
+   "kind": "Button",
+   "name": "Attach files",
+   "or": [
+    "Attach file",
+    "Attach",
+    "Add attachment",
+    "Attachments"
+   ]
+  },
+  {
+   "do": "choose",
+   "say": "Click the photo you want, then click Open",
+   "look": "Photos are usually in Pictures or Downloads, down the left side of that window."
+  }
+ ],
+ "end": "It's attached when you see its name or picture in your email."
+}

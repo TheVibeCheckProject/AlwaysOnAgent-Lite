@@ -1,0 +1,47 @@
+{
+ "id": "bluetooth",
+ "goal": "connect my Bluetooth headphones or speaker",
+ "ask": [
+  "connect|pair|add|link|hook|setup bluetooth|headphones|headset|earbuds|airpods|earphones"
+ ],
+ "also": "headphones headset earbuds airpods earphones speaker speakers wireless device bluetooth up or new set",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Bluetooth & devices, on the left",
+   "kind": "ListItem",
+   "name": "Bluetooth & devices",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Bluetooth is off. Click its switch to turn it on",
+   "kind": "Button",
+   "name": "Bluetooth",
+   "app": "settings",
+   "switch": true,
+   "optional": true
+  },
+  {
+   "do": "click",
+   "say": "Turn your headphones or speaker on, then click Add device",
+   "kind": "Button",
+   "name": "Add device",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "In the new window, click Bluetooth"
+  },
+  {
+   "do": "choose",
+   "say": "Wait for its name to show up, then click it",
+   "look": "Not there? Hold the Bluetooth button on your headphones or speaker until a light blinks, then wait."
+  }
+ ],
+ "end": "It's ready when it says Connected. Not in the list? Hold its Bluetooth button until a light blinks."
+}

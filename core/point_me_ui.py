@@ -13,17 +13,20 @@ import threading
 import time
 from typing import Dict, List, Optional, Tuple
 
-from core import apps, details, doer, explain, files, places, point_me, screen_read, semantic, writing
+from core import apps, details, doer, explain, files, places, point_me, report, screen_read, semantic, writing
 from core.config import CONFIG_DIR, editing_config, load_config
 from core.help_page import Help, wanted as wants_help
 from core.hotkey import SPARE, GlobalHotkey
 from core.llm import LiteLLM, LLMUnavailable
 from core.my_lessons import Lessons
 from core.neon_bar import NeonBar
+from core.note_buttons import NoteButtons
 from core.overlay import Overlay
 from core.plane_button import PlaneButton
+from core.starter_lessons import Starters
 from core.teach import Teacher, lesson_goal, lesson_hoped_for
 from core.tour import Tour, _user32, keys_said, take_front, theirs_in_front
+from core.voice import VOICE
 
 logger = logging.getLogger("PointMeUI")
 
@@ -74,6 +77,25 @@ def what_to_do(text: str) -> Tuple[str, Optional[str]]:
     return text, want
 
 
+# "Tell the maker", "report a problem", "send feedback": the report opens (core/report.py)
+_TELL = re.compile(r"(?i)^(?:(?:please|can i|how do i|i want to|i'd like to|i need to|let me)\s+)*(?:"
+                   r"(?:tell|message|contact|email|write(?:\s+to)?|talk\s+to)\s+(?:the|your|lite'?s?)\s+(?:maker|developer|creator|owner)s?|"
+                   r"(?:report|send)\s+(?:a\s+|an\s+|some\s+)?(?:problem|bug|issue|mistake|feedback)(?:\s+(?:with|about|to|in)\s+"
+                   r"(?:lite|the\s+maker|this\s+app|you))?|give\s+(?:you\s+)?feedback|(?:lite|this\s+app)\s+(?:is\s*n'?t\s+working|"
+                   r"does\s*n'?t\s+work|is\s+broken)(?:\s+right)?)\s*[.!?]*$")
+
+
+def starter_for(text: str, starters: Starters, lessons: Lessons) -> Optional[Dict]:
+    """The lesson Lite came with for this question, or None. Not for something Lite can simply do ("open Notepad"), nor
+    when they have their own way of doing it from last time."""
+    goal = lesson_goal(text)
+    if not goal and (explain.about_this(text) or doer.parse_steps(text) is not None):
+        return None
+    starter = starters.find(goal or text)
+    own = starter and lessons.find(what_to_do(text)[1] or starter["goal"])
+    return None if own else starter
+
+
 def _mouse_now() -> Optional[Tuple[int, int]]:
     """Where the mouse is, in real pixels, leaving this thread's own idea of pixels as it was."""
     u32 = ctypes.WinDLL("user32")
@@ -94,7 +116,10 @@ class PointMeUI:
         self._snap: Optional[concurrent.futures.Future] = None     # the screen as it was when the hotkey was pressed
         self._mouse: Optional[Tuple[int, int]] = None              # and what they were pointing at: "what's this?"
         self.lessons = Lessons(CONFIG_DIR / "lessons")
-        self.teacher = Teacher(self.overlay, lambda: screen_read.snapshot(True), lessons=self.lessons)
+        self.starters = Starters()
+        self.overlay.buttons = NoteButtons()
+        self.teacher = Teacher(self.overlay, lambda: screen_read.snapshot(True), lessons=self.lessons, voice=VOICE,
+                               buttons=self.overlay.buttons, trouble=report.remember)
         self._button_on, self._asked_at = True, float("-inf")
         self.button: Optional[PlaneButton] = None                  # the plane at the edge of the screen
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
@@ -109,7 +134,7 @@ class PointMeUI:
         if not cfg.get("enabled", True) or sys.platform != "win32":
             return False
         self.bar = NeonBar(self.ask, lambda: self.tour.showing or _agreed(), _agree,
-                            suggest=lambda: [f"How do I {g}?" for g in self.lessons.names()])
+                            suggest=lambda: [f"How do I {g}?" for g in self.lessons.names() or self.starters.names()])
         self.bar.start()
         apps.warm_up()                     # the Start menu's apps, read now so "open Notepad" doesn't wait for them
         self._start_hotkey(cfg)
@@ -223,6 +248,8 @@ class PointMeUI:
         if wants_help(text):                                        # before anything else: it works with no AI key too
             self.tour.went("help")
             return self.help.show(plane_xy, self.keys())
+        if _TELL.match(places.tidy(text)):                          # and so does this
+            return self._tell_the_maker()
         self.asking = True
         try:
             self._ask(text, plane_xy)
@@ -230,10 +257,17 @@ class PointMeUI:
         finally:
             self.asking = False
 
+    def _tell_the_maker(self) -> None:
+        if self.teacher.tell is None:
+            return self.bar.status("It's in Lite's Settings, near the bottom.")
+        self.bar.hide()
+        self.teacher.tell()
+
     def _ask(self, text: str, plane_xy: Tuple[int, int]) -> None:
         cfg = load_config()
         llm = LiteLLM(gemini_key=cfg.get("gemini_api_key", ""), groq_key=cfg.get("groq_api_key", ""))
-        if not llm.has_any_key():
+        starter = starter_for(places.tidy(text), self.starters, self.lessons)       # these work with no AI key too
+        if starter is None and not llm.has_any_key():
             return self.bar.status("Add your free AI key in Lite's Settings first.", "bad")
         try:
             snap = self._snap.result(timeout=20) if self._snap else screen_read.snapshot()
@@ -241,6 +275,8 @@ class PointMeUI:
             logger.warning("Reading the screen failed: %s", e)
             return self.bar.status("I couldn't read your screen. Try again.", "bad")
         text = places.tidy(text)                                    # "how do ii see teh desktop"
+        if starter is not None:
+            return self._teach(starter["goal"], snap, llm, plane_xy, starter)
         # "How do I change my wallpaper?": the plane shows them each click, and they do it
         text, goal = what_to_do(text)
         if goal:
@@ -283,8 +319,8 @@ class PointMeUI:
         else:
             self.bar.status(result["message"], "bad")
 
-    def _teach(self, goal: str, snap: screen_read.Snapshot, llm, plane_xy: Tuple[int, int]) -> None:
-        how = self.teacher.run(goal, snap, llm, plane_xy, self.bar)
+    def _teach(self, goal: str, snap: screen_read.Snapshot, llm, plane_xy: Tuple[int, int], starter=None) -> None:
+        how = self.teacher.run(goal, snap, llm, plane_xy, self.bar, starter=starter)
         logger.info("Lesson %r: %s", goal, how)
 
     def _explain(self, text: str, snap: screen_read.Snapshot, llm, plane_xy: Tuple[int, int]) -> None:

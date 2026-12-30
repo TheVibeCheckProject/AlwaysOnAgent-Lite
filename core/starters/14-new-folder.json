@@ -1,0 +1,45 @@
+{
+ "id": "new-folder",
+ "goal": "make a new folder",
+ "ask": [
+  "make|new|create|add|start folder|folders"
+ ],
+ "also": "photos pictures files documents file new",
+ "steps": [
+  {
+   "do": "open",
+   "say": "File Explorer",
+   "unless": "file explorer"
+  },
+  {
+   "do": "choose",
+   "say": "On the left, click where you want it, like Documents or Pictures",
+   "kind": "TreeItem",
+   "name": "Documents (pinned)",
+   "or": [
+    "Documents"
+   ],
+   "app": "file explorer",
+   "look": "It's in the list down the left side of the window with your files."
+  },
+  {
+   "do": "click",
+   "say": "Click New, near the top",
+   "kind": "Button",
+   "name": "New",
+   "app": "file explorer"
+  },
+  {
+   "do": "click",
+   "say": "Click Folder",
+   "kind": "MenuItem",
+   "name": "Folder"
+  },
+  {
+   "do": "press",
+   "say": "Type a name for it, then press Enter",
+   "quiet": true
+  }
+ ],
+ "end": "There's your new folder. Drag things onto it to put them inside."
+}

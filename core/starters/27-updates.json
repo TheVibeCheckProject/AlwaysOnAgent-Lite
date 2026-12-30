@@ -1,0 +1,34 @@
+{
+ "id": "updates",
+ "goal": "check for Windows updates",
+ "ask": [
+  "update|updates|updated|updating",
+  "up date"
+ ],
+ "also": "windows check date up run install latest any there system need needs do have if see",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Windows Update, on the left",
+   "kind": "ListItem",
+   "name": "Windows Update",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Check for updates",
+   "kind": "Button",
+   "name": "Check for updates",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "If it finds any, click the button it shows. If it says you're up to date, click anywhere"
+  }
+ ],
+ "end": "That's all there is to it. Checking once in a while is plenty."
+}

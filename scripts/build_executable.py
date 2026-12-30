@@ -73,6 +73,7 @@ def build_app(static_dir: Path, icon: Path) -> Path:
         "--name", NAME, "--icon", str(icon),
         "--distpath", str(DIST), "--workpath", str(BUILD / "pyinstaller"), "--specpath", str(BUILD),
         "--add-data", f"{static_dir}{os.pathsep}static",
+        "--add-data", f"{BASE_DIR / 'core' / 'starters'}{os.pathsep}core/starters",       # the lessons Lite comes with
         # uvicorn picks its pieces at run time, and pystray its Windows backend: name them so they're packed
         "--collect-submodules", "uvicorn", "--collect-submodules", "ddgs",
         "--hidden-import", "pystray._win32",

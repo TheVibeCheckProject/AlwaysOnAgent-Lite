@@ -788,9 +788,11 @@ async function checkStatus(isStartup = false) {
     // Backup and restore only work on the computer Lite runs on
     const backupSection = document.getElementById("backup-section");
     if (backupSection) backupSection.hidden = data.on_this_computer === false;
+    document.getElementById("tell-section").hidden = data.on_this_computer === false;
     const versionEl = document.getElementById("app-version");
     if (versionEl && data.version) versionEl.textContent = `version ${data.version}`;
     loadLessons();
+    loadVoices();
 
     // Show onboarding if not configured (skip immediate display if splash screen is currently active during startup)
     const splash = document.getElementById("app-splash");
@@ -851,7 +853,45 @@ function fillSettings(data) {
   if (data.point_me) {
     elements.settingPointMe.checked = data.point_me.enabled === true;
     document.getElementById("setting-plane-button").checked = data.point_me.button !== false;
+    showAloud(data.point_me);
   }
+}
+
+// Settings > Read the steps aloud: the switch, and under it (once it's on) the voice, the speed and a way to hear them
+async function loadVoices() {
+  const list = document.getElementById("setting-voice");
+  if (list.options.length) return;
+  try {
+    const { voices, favorite } = await (await fetch("/api/voice")).json();
+    for (const name of voices) list.add(new Option(name, name, name === favorite, name === favorite));
+    document.getElementById("aloud").hidden = voices.length === 0;
+    if (!state.settingsChanged && state.aloud) showAloud(state.aloud);
+  } catch (err) {
+    console.warn("Couldn't ask about the voices:", err);
+  }
+}
+
+function showAloud(saved) {
+  state.aloud = saved;
+  const list = document.getElementById("setting-voice");
+  document.getElementById("setting-aloud").checked = saved.aloud === true;
+  document.getElementById("aloud-options").hidden = saved.aloud !== true;
+  if ([...list.options].some((o) => o.value === saved.voice)) list.value = saved.voice;
+  const speed = document.querySelector(`input[name="speed"][value="${CSS.escape(saved.speed || "normal")}"]`);
+  if (speed) speed.checked = true;
+}
+
+function chosenVoice() {
+  return {
+    voice: document.getElementById("setting-voice").value,
+    speed: document.querySelector('input[name="speed"]:checked').value,
+  };
+}
+
+function hearVoice(choice) {
+  return fetch("/api/voice/try", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(choice),
+  }).catch((err) => console.warn("Couldn't play the voice:", err));
 }
 
 // The shortcut that works: another app may have taken Ctrl + Alt + Space, and then Lite uses a spare one
@@ -1949,6 +1989,11 @@ function setupEventListeners() {
     checkStatus();
   });
 
+  document.getElementById("setting-aloud").addEventListener("change", (e) => {
+    document.getElementById("aloud-options").hidden = !e.target.checked;
+  });
+  document.getElementById("btn-try-voice").addEventListener("click", () => hearVoice(chosenVoice()));
+
   // Save Settings
   elements.btnSaveSettings.addEventListener("click", async () => {
     const userName = elements.settingUserName.value.trim() || "Friend";
@@ -1966,7 +2011,10 @@ function setupEventListeners() {
       minimize_to_tray: minimizeToTray,
       check_for_updates: checkUpdatesEl ? checkUpdatesEl.checked : true,
       // the "Where is...?" switch, and the plane at the edge of the screen
-      point_me: { enabled: pointMeEnabled, button: planeButtonEl ? planeButtonEl.checked : true },
+      point_me: {
+        enabled: pointMeEnabled, button: planeButtonEl ? planeButtonEl.checked : true,
+        aloud: document.getElementById("setting-aloud").checked, ...chosenVoice(),
+      },
     };
     // The key boxes start empty (the keys are never sent to the page), so a box left empty means "keep my key"
     if (geminiKey) settings.gemini_api_key = geminiKey;
@@ -2104,6 +2152,8 @@ function setupEventListeners() {
     });
   }
 
+  setupReport();
+
   // New note
   const noteDialog = document.getElementById("note-dialog");
   const noteForm = document.getElementById("note-form");
@@ -2133,6 +2183,89 @@ function setupEventListeners() {
       loadMemoriesAndNotes();
     } catch (err) {
       noteError.textContent = `It couldn't be saved (${err.message}). Your words are still here; try again.`;
+    }
+  });
+}
+
+// ---------------- TELL THE MAKER ----------------
+
+// Also called by run.py, from the button on a lesson that got stuck
+async function openReport() {
+  const dialog = document.getElementById("report-dialog");
+  const text = document.getElementById("report-text");
+  if (dialog.open) return;
+  reportSent(false);
+  document.getElementById("report-status").textContent = "";
+  try {
+    const report = await (await fetch("/api/report")).json();
+    state.reportTo = report.to;
+    text.value = report.text;
+  } catch (err) {
+    return tell(`That couldn't be opened: ${err.message}`);
+  }
+  state.reportNumber = crypto.randomUUID();       // the same for every try, so one report never arrives twice
+  dialog.showModal();
+  // Straight to the empty line under "in my own words"
+  const at = text.value.indexOf("\n") + 1;
+  text.focus();
+  text.setSelectionRange(at, at);
+}
+
+// Once it has gone there's nothing left to press but Close
+function reportSent(sent) {
+  document.getElementById("report-fields").hidden = sent;
+  document.getElementById("report-actions").hidden = sent;
+  document.getElementById("report-done").hidden = !sent;
+}
+
+function postReport(path) {
+  return fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text: document.getElementById("report-text").value,
+      reply: document.getElementById("report-reply").value.trim(),
+      number: state.reportNumber,
+    }),
+  }).then((res) => (res.ok ? res.json() : Promise.reject(new Error(`Lite answered ${res.status}`))));
+}
+
+async function reportByEmail() {
+  const status = document.getElementById("report-status");
+  const opened = await postReport("/api/report/email").then((r) => r.opened, () => false);
+  if (opened) {
+    status.textContent = `Now press Send in your email. Didn't it open? Send your words to ${state.reportTo}`;
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(document.getElementById("report-text").value);
+    status.textContent = `Your words are copied. Paste them into an email to ${state.reportTo}`;
+  } catch (err) {
+    status.textContent = `Copy the words above into an email to ${state.reportTo}`;
+  }
+}
+
+function setupReport() {
+  const dialog = document.getElementById("report-dialog");
+  const status = document.getElementById("report-status");
+  const send = document.getElementById("report-send");
+  document.getElementById("btn-tell").addEventListener("click", openReport);
+  document.getElementById("report-cancel").addEventListener("click", () => dialog.close());
+  document.getElementById("report-close").addEventListener("click", () => dialog.close());
+  document.getElementById("report-email").addEventListener("click", reportByEmail);
+  document.getElementById("report-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    send.disabled = true;
+    status.textContent = "Sending…";
+    try {
+      const { sent, problem } = await postReport("/api/report");
+      reportSent(sent);
+      const answer = document.getElementById("report-reply").value.trim() ? " I'll write back if I can." : "";
+      status.textContent = sent ? `Sent. Thank you! This is how Lite gets better.${answer}` : problem;
+      if (sent) document.getElementById("report-close").focus();
+    } catch (err) {
+      status.textContent = `It couldn't be sent (${err.message}). Your words are still here.`;
+    } finally {
+      send.disabled = false;
     }
   });
 }

@@ -1,0 +1,20 @@
+{
+ "id": "print",
+ "goal": "print what's on the screen",
+ "ask": [
+  "print"
+ ],
+ "also": "page pages document letter email picture photo out copy paper one it recipe",
+ "steps": [
+  {
+   "do": "press",
+   "say": "Hold Ctrl and press P",
+   "quiet": true
+  },
+  {
+   "do": "choose",
+   "say": "Check that the right printer is picked near the top, then click Print"
+  }
+ ],
+ "end": "Your page is on its way. Nothing coming out? Check that the printer is on and has paper."
+}

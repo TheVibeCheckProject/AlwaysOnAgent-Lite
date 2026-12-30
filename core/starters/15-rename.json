@@ -1,0 +1,33 @@
+{
+ "id": "rename",
+ "goal": "rename a file",
+ "ask": [
+  "rename file|files|folder|photo|photos|picture|pictures|document|documents|this|it",
+  "change name file|files|folder|photo|photos|picture|pictures|document|documents"
+ ],
+ "also": "change name",
+ "steps": [
+  {
+   "do": "open",
+   "say": "File Explorer",
+   "unless": "file explorer"
+  },
+  {
+   "do": "choose",
+   "say": "Click the file once, so it's highlighted"
+  },
+  {
+   "do": "click",
+   "say": "Click Rename. It's a small picture near the top",
+   "kind": "Button",
+   "name": "Rename",
+   "app": "file explorer"
+  },
+  {
+   "do": "press",
+   "say": "Type the new name, then press Enter",
+   "quiet": true
+  }
+ ],
+ "end": "Done! Only its name changed. What's inside is the same."
+}

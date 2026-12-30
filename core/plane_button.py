@@ -58,7 +58,96 @@ def inside(at: Tuple[float, float], area: Tuple[int, int, int, int], side: int) 
     return (int(min(max(at[0], area[0]), area[2] - side)), int(min(max(at[1], area[1]), area[3] - side)))
 
 
-class PlaneButton:
+class SmallWindow:
+    """A picture that can be clicked: always on top, never takes the focus, and isn't in Lite's own screenshots. Its
+    _wndproc() and everything starting with _ run in the window's own thread."""
+    at: Optional[Tuple[int, int]] = None
+    _hwnd = None
+
+    def _dlls(self) -> float:
+        """Private copies of the DLLs, for this window's own thread: the types set here can't change how other code
+        calls them. Returns the screen's scaling."""
+        u32, g32, k32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32"), ctypes.WinDLL("kernel32")
+        self._u32, self._g32 = u32, g32
+        H, I, P = wintypes.HWND, ctypes.c_int, ctypes.c_void_p
+        for dll, name, args, res in [
+            (u32, "DefWindowProcW", [H, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], ctypes.c_ssize_t),
+            (u32, "CreateWindowExW", [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD, I, I, I, I, H,
+                                      wintypes.HANDLE, wintypes.HINSTANCE, P], H),
+            (u32, "UpdateLayeredWindow", [H, wintypes.HDC, P, P, wintypes.HDC, P, wintypes.DWORD, P, wintypes.DWORD],
+             wintypes.BOOL),
+            (u32, "SetWindowPos", [H, H, I, I, I, I, wintypes.UINT], wintypes.BOOL),
+            (u32, "ShowWindow", [H, I], wintypes.BOOL), (u32, "DestroyWindow", [H], wintypes.BOOL),
+            (u32, "SetTimer", [H, P, wintypes.UINT, P], P), (u32, "SetCapture", [H], H),
+            (u32, "PostMessageW", [H, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], wintypes.BOOL),
+            (u32, "GetMessageW", [P, H, wintypes.UINT, wintypes.UINT], wintypes.BOOL),
+            (u32, "DispatchMessageW", [P], ctypes.c_ssize_t), (u32, "GetDC", [H], wintypes.HDC),
+            (u32, "ReleaseDC", [H, wintypes.HDC], I), (u32, "RegisterClassExW", [P], wintypes.ATOM),
+            (u32, "SetThreadDpiAwarenessContext", [P], P), (u32, "LoadCursorW", [wintypes.HINSTANCE, P], wintypes.HANDLE),
+            (u32, "SetCursor", [wintypes.HANDLE], wintypes.HANDLE), (u32, "SetWindowDisplayAffinity", [H, wintypes.DWORD], wintypes.BOOL),
+            (g32, "CreateCompatibleDC", [wintypes.HDC], wintypes.HDC), (g32, "DeleteDC", [wintypes.HDC], wintypes.BOOL),
+            (g32, "CreateDIBSection", [wintypes.HDC, P, wintypes.UINT, P, wintypes.HANDLE, wintypes.DWORD], wintypes.HBITMAP),
+            (g32, "SelectObject", [wintypes.HDC, wintypes.HGDIOBJ], wintypes.HGDIOBJ),
+            (g32, "DeleteObject", [wintypes.HGDIOBJ], wintypes.BOOL),
+            (k32, "GetModuleHandleW", [wintypes.LPCWSTR], wintypes.HMODULE),
+        ]:
+            fn = getattr(dll, name)
+            fn.argtypes, fn.restype = args, res
+        u32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
+        return max(1.0, u32.GetDpiForSystem() / 96)
+
+    def _open(self, name: str, title: str) -> None:
+        u32 = self._u32
+        self._hand = u32.LoadCursorW(None, ctypes.c_void_p(32649))
+        self._proc = _WNDPROC(self._wndproc)                                          # kept alive on self
+        hinst = ctypes.WinDLL("kernel32").GetModuleHandleW(None)
+        wc = _WNDCLASSEXW(cbSize=ctypes.sizeof(_WNDCLASSEXW), lpfnWndProc=self._proc, hInstance=hinst, lpszClassName=name)
+        u32.RegisterClassExW(ctypes.byref(wc))
+        self._hwnd = u32.CreateWindowExW(WS_EX, name, title, 0x80000000, *(self.at or (0, 0)), 1, 1, None, None, hinst, None)
+        if not self._hwnd:
+            raise OSError("no window")
+        u32.SetWindowDisplayAffinity(self._hwnd, 0x11)                                # not in Lite's own screenshots
+
+    def _pump(self) -> None:
+        msg = wintypes.MSG()
+        while self._u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            self._u32.TranslateMessage(ctypes.byref(msg))
+            self._u32.DispatchMessageW(ctypes.byref(msg))
+
+    def _mouse(self) -> Tuple[int, int]:
+        p = wintypes.POINT()
+        self._u32.GetCursorPos(ctypes.byref(p))
+        return p.x, p.y
+
+    def _track(self) -> None:
+        """Asks to be told when the mouse leaves."""
+        class Track(ctypes.Structure):
+            _fields_ = [("size", wintypes.DWORD), ("flags", wintypes.DWORD), ("hwnd", wintypes.HWND), ("time", wintypes.DWORD)]
+        self._u32.TrackMouseEvent(ctypes.byref(Track(ctypes.sizeof(Track), 2, self._hwnd, 0)))
+
+    def _draw(self, img: Image.Image) -> None:
+        u32, g32 = self._u32, self._g32
+        w, h = img.size
+        info = _BITMAPINFOHEADER(biSize=ctypes.sizeof(_BITMAPINFOHEADER), biWidth=w, biHeight=-h, biPlanes=1,
+                                 biBitCount=32, biCompression=0)
+        screen, mem, bits = u32.GetDC(None), None, ctypes.c_void_p()
+        mem = g32.CreateCompatibleDC(screen)
+        dib = g32.CreateDIBSection(screen, ctypes.byref(info), 0, ctypes.byref(bits), None, 0)
+        old = g32.SelectObject(mem, dib)
+        try:
+            data = _to_bgra_premultiplied(img)
+            ctypes.memmove(bits, data, len(data))
+            u32.UpdateLayeredWindow(self._hwnd, screen, ctypes.byref(wintypes.POINT(*self.at)),
+                                    ctypes.byref(wintypes.SIZE(w, h)), mem, ctypes.byref(wintypes.POINT(0, 0)), 0,
+                                    ctypes.byref(_BLENDFUNCTION(0, 0, 255, 1)), 2)
+        finally:
+            g32.SelectObject(mem, old)
+            g32.DeleteObject(dib)
+            g32.DeleteDC(mem)
+            u32.ReleaseDC(None, screen)
+
+
+class PlaneButton(SmallWindow):
     """on_click() runs in its own thread. away() -> True while it should be out of sight; moved((x, y)) when it's been
     dragged somewhere, to be there next time."""
 
@@ -96,40 +185,10 @@ class PlaneButton:
             return
         finally:
             self._ready.set()
-        msg = wintypes.MSG()
-        while self._u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
-            self._u32.TranslateMessage(ctypes.byref(msg))
-            self._u32.DispatchMessageW(ctypes.byref(msg))
+        self._pump()
 
     def _make(self) -> None:
-        u32, g32, k32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32"), ctypes.WinDLL("kernel32")
-        self._u32, self._g32 = u32, g32
-        H, I, P = wintypes.HWND, ctypes.c_int, ctypes.c_void_p
-        for dll, name, args, res in [
-            (u32, "DefWindowProcW", [H, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], ctypes.c_ssize_t),
-            (u32, "CreateWindowExW", [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD, I, I, I, I, H,
-                                      wintypes.HANDLE, wintypes.HINSTANCE, P], H),
-            (u32, "UpdateLayeredWindow", [H, wintypes.HDC, P, P, wintypes.HDC, P, wintypes.DWORD, P, wintypes.DWORD],
-             wintypes.BOOL),
-            (u32, "SetWindowPos", [H, H, I, I, I, I, wintypes.UINT], wintypes.BOOL),
-            (u32, "ShowWindow", [H, I], wintypes.BOOL), (u32, "DestroyWindow", [H], wintypes.BOOL),
-            (u32, "SetTimer", [H, P, wintypes.UINT, P], P), (u32, "SetCapture", [H], H),
-            (u32, "PostMessageW", [H, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], wintypes.BOOL),
-            (u32, "GetMessageW", [P, H, wintypes.UINT, wintypes.UINT], wintypes.BOOL),
-            (u32, "DispatchMessageW", [P], ctypes.c_ssize_t), (u32, "GetDC", [H], wintypes.HDC),
-            (u32, "ReleaseDC", [H, wintypes.HDC], I), (u32, "RegisterClassExW", [P], wintypes.ATOM),
-            (u32, "SetThreadDpiAwarenessContext", [P], P), (u32, "LoadCursorW", [wintypes.HINSTANCE, P], wintypes.HANDLE),
-            (u32, "SetCursor", [wintypes.HANDLE], wintypes.HANDLE), (u32, "SetWindowDisplayAffinity", [H, wintypes.DWORD], wintypes.BOOL),
-            (g32, "CreateCompatibleDC", [wintypes.HDC], wintypes.HDC), (g32, "DeleteDC", [wintypes.HDC], wintypes.BOOL),
-            (g32, "CreateDIBSection", [wintypes.HDC, P, wintypes.UINT, P, wintypes.HANDLE, wintypes.DWORD], wintypes.HBITMAP),
-            (g32, "SelectObject", [wintypes.HDC, wintypes.HGDIOBJ], wintypes.HGDIOBJ),
-            (g32, "DeleteObject", [wintypes.HGDIOBJ], wintypes.BOOL),
-            (k32, "GetModuleHandleW", [wintypes.LPCWSTR], wintypes.HMODULE),
-        ]:
-            fn = getattr(dll, name)
-            fn.argtypes, fn.restype = args, res
-        u32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
-        scale = max(1.0, u32.GetDpiForSystem() / 96)
+        scale, u32 = self._dlls(), self._u32
         self._looks = {lit: draw(scale, lit) for lit in (False, True)}
         self._side = self._looks[False].width
         self._drag_px = DRAG_PX * scale
@@ -139,17 +198,7 @@ class PlaneButton:
                  u32.GetSystemMetrics(76) + u32.GetSystemMetrics(78), u32.GetSystemMetrics(77) + u32.GetSystemMetrics(79))
         first = (area.right - self._side - (FROM_RIGHT - GLOW) * scale, area.top + (area.bottom - area.top) * DOWN)
         self.at = inside(self.at, every, self._side) if self.at else inside(first, every, self._side)
-        self._hand = u32.LoadCursorW(None, ctypes.c_void_p(32649))
-        self._proc = _WNDPROC(self._wndproc)                                          # kept alive on self
-        hinst = k32.GetModuleHandleW(None)
-        wc = _WNDCLASSEXW(cbSize=ctypes.sizeof(_WNDCLASSEXW), lpfnWndProc=self._proc, hInstance=hinst,
-                          lpszClassName="LitePlaneButton")
-        u32.RegisterClassExW(ctypes.byref(wc))
-        self._hwnd = u32.CreateWindowExW(WS_EX, "LitePlaneButton", "Ask Lite", 0x80000000, *self.at, 1, 1, None, None,
-                                         hinst, None)
-        if not self._hwnd:
-            raise OSError("no window")
-        u32.SetWindowDisplayAffinity(self._hwnd, 0x11)                                # not in Lite's own screenshots
+        self._open("LitePlaneButton", "Ask Lite")
         self._paint()
         self._look()
         u32.SetTimer(self._hwnd, 1, LOOK_MS, None)
@@ -217,11 +266,6 @@ class PlaneButton:
             logger.error("The plane button tripped: %s", e)
         return self._u32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
-    def _mouse(self) -> Tuple[int, int]:
-        p = wintypes.POINT()
-        self._u32.GetCursorPos(ctypes.byref(p))
-        return p.x, p.y
-
     def _drag(self, now: Tuple[int, int]) -> None:
         x0, y0, left, top = self._press
         dx, dy = now[0] - x0, now[1] - y0
@@ -237,28 +281,7 @@ class PlaneButton:
         self._lit = on
         self._paint()
         if on:
-            class Track(ctypes.Structure):
-                _fields_ = [("size", wintypes.DWORD), ("flags", wintypes.DWORD), ("hwnd", wintypes.HWND),
-                            ("time", wintypes.DWORD)]
-            self._u32.TrackMouseEvent(ctypes.byref(Track(ctypes.sizeof(Track), 2, self._hwnd, 0)))
+            self._track()
 
     def _paint(self) -> None:
-        u32, g32, img = self._u32, self._g32, self._looks[self._lit]
-        w, h = img.size
-        info = _BITMAPINFOHEADER(biSize=ctypes.sizeof(_BITMAPINFOHEADER), biWidth=w, biHeight=-h, biPlanes=1,
-                                 biBitCount=32, biCompression=0)
-        screen, mem, bits = u32.GetDC(None), None, ctypes.c_void_p()
-        mem = g32.CreateCompatibleDC(screen)
-        dib = g32.CreateDIBSection(screen, ctypes.byref(info), 0, ctypes.byref(bits), None, 0)
-        old = g32.SelectObject(mem, dib)
-        try:
-            data = _to_bgra_premultiplied(img)
-            ctypes.memmove(bits, data, len(data))
-            u32.UpdateLayeredWindow(self._hwnd, screen, ctypes.byref(wintypes.POINT(*self.at)),
-                                    ctypes.byref(wintypes.SIZE(w, h)), mem, ctypes.byref(wintypes.POINT(0, 0)), 0,
-                                    ctypes.byref(_BLENDFUNCTION(0, 0, 255, 1)), 2)
-        finally:
-            g32.SelectObject(mem, old)
-            g32.DeleteObject(dib)
-            g32.DeleteDC(mem)
-            u32.ReleaseDC(None, screen)
+        self._draw(self._looks[self._lit])

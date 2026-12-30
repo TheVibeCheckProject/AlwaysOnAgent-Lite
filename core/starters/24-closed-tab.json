@@ -1,0 +1,16 @@
+{
+ "id": "closed-tab",
+ "goal": "get back a tab I closed",
+ "ask": [
+  "closed|reopen tab|tabs|page|website|site|webpage"
+ ],
+ "also": "by accident accidentally mistake back last reopen closed open web browser tab page",
+ "steps": [
+  {
+   "do": "press",
+   "say": "Hold Ctrl and Shift, and press T",
+   "quiet": false
+  }
+ ],
+ "end": "There it is! Do it again to get back the one you closed before that."
+}

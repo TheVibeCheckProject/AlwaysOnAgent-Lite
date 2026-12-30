@@ -1,0 +1,53 @@
+{
+ "id": "wallpaper",
+ "goal": "change my wallpaper",
+ "offer": true,
+ "ask": [
+  "wallpaper change|new|different|set|put|pick|choose|switch",
+  "background change|new|different|set|put|pick|choose|switch"
+ ],
+ "also": "picture photo desktop background wallpaper screen as own use color image to different",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Personalization, on the left",
+   "kind": "ListItem",
+   "name": "Personalization",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Background",
+   "kind": "ListItem",
+   "name": "Background",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click this box to see the kinds of background",
+   "kind": "ComboBox",
+   "name": "Personalize your background",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Click Picture in the list"
+  },
+  {
+   "do": "click",
+   "say": "Click Browse photos",
+   "kind": "Button",
+   "name": "Browse photos",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Click a photo you like, then click Choose picture"
+  }
+ ],
+ "end": "Looks good! Change it any time the same way."
+}

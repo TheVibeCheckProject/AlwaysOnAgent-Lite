@@ -10,6 +10,7 @@ import socket
 import threading
 import time
 import urllib.error
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -466,11 +467,52 @@ def test_one_bad_element_doesn_t_cost_the_whole_list(monkeypatch):
     assert [(i.name, i.off) for i in screen_read._walk(None)] == [("Folder", True)]
 
 
+def test_a_thread_keeps_its_line_to_windows_open(monkeypatch):
+    """Closed after each reading, with the last one still in use, it left File Explorer half read from the second step of
+    every lesson on (2026-12-30, live)."""
+    import uiautomation
+    opened = []
+
+    class Line:
+        def __init__(self):
+            opened.append(threading.get_ident())
+
+        def Uninitialize(self):
+            pytest.fail("closed while a reading may still be in use")
+    monkeypatch.setattr(uiautomation, "UIAutomationInitializerInThread", Line)
+
+    def reads():
+        for _ in range(3):
+            screen_read.connect()
+    for _ in range(2):
+        t = threading.Thread(target=reads)
+        t.start()
+        t.join()
+    assert len(opened) == 2                                      # one for each thread, however often it reads
+    source = "".join(p.read_text(encoding="utf-8") for p in Path(screen_read.__file__).parent.glob("*.py"))
+    assert "with auto.UIAutomationInitializerInThread" not in source
+
+
+def test_a_list_that_breaks_off_is_read_once_more(monkeypatch):
+    full, tries = [Item("Button", str(i), (0, 0, 9, 9)) for i in range(9)], []
+
+    def walk(root, *a, broke=None, **k):
+        tries.append(root)
+        if len(tries) == 1:
+            broke.append(True)
+            return full[:2]
+        return full
+    monkeypatch.setattr(screen_read, "_walk", walk)
+    monkeypatch.setattr(screen_read.time, "sleep", lambda s: None)
+    assert screen_read._walk_well("window") == full and len(tries) == 2
+    assert screen_read._walk_well("window") == full and len(tries) == 3           # whole the first time: once is enough
+
+
 def test_everything_but_the_thing_is_dimmed(monkeypatch):
     monkeypatch.setattr(lesson_frames, "monitor_box", lambda p, part="work": SCREEN)
     rest = lesson_frames.step_scenes((900, 300), (400, 500, 500, 530), "Click it", "", "", "", SCREEN)[1]
     img = rest.render(2.0)
-    assert rest.size == (1920, 1080) and img.getpixel((450, 515))[3] < 8 and img.getpixel((1500, 200))[3] > 100
+    assert rest.size == (1920, 1079) and img.getpixel((450, 515))[3] < 8 and img.getpixel((1500, 200))[3] > 100
 
 
 def test_a_slow_answer_is_explained(monkeypatch):
@@ -800,13 +842,13 @@ def test_the_bar_routes_lessons_and_explanations(monkeypatch):
     ui.overlay = ui.teacher.overlay = FakeOverlay()
     monkeypatch.setattr(point_me_ui, "load_config", lambda: {"gemini_api_key": "x"})
     monkeypatch.setattr(point_me_ui.screen_read, "snapshot", lambda *a: snap("Start"))
-    monkeypatch.setattr(ui.teacher, "run", lambda goal, *a: went.append(("lesson", goal)))
+    monkeypatch.setattr(ui.teacher, "run", lambda goal, *a, **k: went.append(("lesson", goal)))
     monkeypatch.setattr(ui.teacher, "show", lambda rect, say, at: went.append(("note", say)))
     monkeypatch.setattr(point_me_ui.explain, "explain", lambda *a: (None, "A button."))
     monkeypatch.setattr(point_me_ui.doer, "run", lambda steps, *a, **k: went.append(("do", steps)) or ("ok", True))
-    for text in ("how do I print this?", "what's this?", "open Notepad"):
+    for text in ("how do I print two copies?", "what's this?", "open Notepad"):
         ui.ask(text, (0, 0))
-    assert went == [("lesson", "print this"), ("note", "A button."), ("do", [{"kind": "open", "target": "Notepad"}])]
+    assert went == [("lesson", "print two copies"), ("note", "A button."), ("do", [{"kind": "open", "target": "Notepad"}])]
     # Asked with the plane button, the mouse is on the plane: they're told how to point at the thing instead
     ui._mouse = None
     ui.ask("what's this?", (0, 0))

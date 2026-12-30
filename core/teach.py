@@ -22,14 +22,15 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import Callable, List, Optional, Sequence, Set, Tuple
 
-from core import apps, doer, point_me
+from core import apps, doer, places, point_me
 from core.doer import RISKY_CLICK
 from core.eyes import Eyes
 from core.lesson_frames import wait_spot
 from core.llm import LLMUnavailable
 from core.overlay import beside, ring_for, ring_point
 from core.profile_questions import is_password_label
-from core.my_lessons import step_of, target
+from core.my_lessons import app_of, step_of, target
+from core.note_buttons import for_step
 from core.screen_read import Item, Rect, Snapshot
 from core.watch_hands import Hands
 
@@ -38,6 +39,8 @@ logger = logging.getLogger("Teach")
 MAX_STEPS = 20
 MAX_REPEATS = 3                # the same step suggested again and again: something isn't working
 MAX_OPENS = 4
+MAX_RETRIES = 3                # "Try another way", this many times
+HELPS = {"again", "lost", "back", "wrong", "retry"}        # the buttons under a note (core/note_buttons.py)
 MAX_WAITS = 4                  # "it's still loading", this many times in a row
 SETTLE_S = 0.7                 # the screen gets at least this long to change after a click
 LAUNCH_S = 1.8                 # and this long after one in the Start menu, which closes well before the app shows
@@ -147,6 +150,8 @@ class Step:
     item: Optional[Item] = None
     then: List[str] = field(default_factory=list)              # the buttons it expects after this one
     kept: int = 0                                              # how many kept steps this one takes care of
+    told: bool = False                                         # a known step said in words: its button wasn't found
+    quiet: bool = False                                        # nothing shows when it's done: copying, or theirs to pick
 
     def same_as(self, other: Optional["Step"]) -> bool:
         return other is not None and self.do == other.do and (self.item.name if self.item else self.say) == (
@@ -166,6 +171,17 @@ class Lesson:
     last: Optional[Step] = None                                # the step they've just been given
     kept: List[dict] = field(default_factory=list)             # the steps from last time (core/my_lessons.py)
     before: bool = False                                       # whether there were any
+    ending: str = ""                                           # a starter lesson's own last words (core/starter_lessons.py)
+    left: List[dict] = field(default_factory=list)             # its steps still to come, when the AI was asked instead
+    told: Optional[dict] = None                                # the one of them that was said in words
+    trail: List[Tuple[dict, int]] = field(default_factory=list)  # the steps given, for "Go back", and len(given) before each
+    refused: List[Tuple[str, str]] = field(default_factory=list)  # what they said isn't right: (kind, name)
+    detour: int = 0                                            # steps done since the AI took over from the known ones
+    lost: int = 0                                              # how often they've said "I don't see it" about this step
+    retries: int = 0                                           # and how often they've turned down a way of doing it
+    while_looking: str = ""                                    # what to say instead of "Good" while the next one is found
+    undoing: bool = False                                      # the step showing is the way back, not one of the lesson's
+    hint: str = ""                                             # something more to say with the next step, once
     astray: bool = False                                       # and they no longer fitted
     clean: bool = True                                         # no wrong turns so far: worth keeping
     given: List[dict] = field(default_factory=list)            # the steps of this time
@@ -273,6 +289,11 @@ def _in(item: Item, box: Rect) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def covered(text: str) -> str:
+    """Email addresses, long numbers and the name of their Wi-Fi, covered up."""
+    return _LONG_NUMBER.sub("(a number)", _EMAIL.sub("(an email address)", _NETWORK.sub(r"\1, \2", text or "")))
+
+
 def without_private(snap: Snapshot, everywhere: bool = False) -> Snapshot:
     """What the AI needs and no more: words lying outside the window in front (file names on the desktop, a chat beside
     it) are left out, and email addresses and long numbers are covered up. everywhere: keep the words outside it,
@@ -285,7 +306,7 @@ def without_private(snap: Snapshot, everywhere: bool = False) -> Snapshot:
         outside = w is not None and not _in(i, w)
         if outside and (i.source == "ocr" and not everywhere or own is not None and own.fullmatch(i.name)):
             continue
-        name = _LONG_NUMBER.sub("(a number)", _EMAIL.sub("(an email address)", _NETWORK.sub(r"\1, \2", i.name)))
+        name = covered(i.name)
         kept.append(i if name == i.name else replace(i, name=name))
     return replace(snap, items=kept)
 
@@ -324,9 +345,16 @@ def without_start(step: Step) -> Step:
     return Step("open", step.then[0], None, step.then[1:]) if into and step.do != "open" and step.then else step
 
 
+FOLDERS = {"downloads", "recycle bin"}                            # not apps, but lessons start in them
+
+
 def open_for_them(name: str) -> Optional[int]:
     """Opens an app by its Start menu name and waits for its window: that window (0 if it didn't come up in time), or
     None when it isn't clear which app is meant."""
+    if name.lower() in FOLDERS:
+        places.go(places.BY_KEY[name.lower()])
+        window = doer._wait_for_window(lambda w: str(w.get("title", "")).lower().startswith(name.lower()))
+        return int(window["hwnd"]) if window else 0
     found = apps.find(name)
     exact = [a for a in found if a.name.lower() == name.lower()]
     if not exact and len(found) != 1:
@@ -355,6 +383,15 @@ def keys_in(step: Step) -> List[str]:
     return list(dict.fromkeys(names))[:3]
 
 
+def corner(rect: Rect, window: Optional[Rect]) -> str:
+    """Where on the screen to look: "near the top left"."""
+    l, t, r, b = window or (0, 0, 1920, 1080)
+    x, y = ((rect[0] + rect[2]) / 2 - l) / max(1, r - l), ((rect[1] + rect[3]) / 2 - t) / max(1, b - t)
+    up = "top" if y < 0.36 else "bottom" if y > 0.64 else ""
+    side = "left" if x < 0.36 else "right" if x > 0.64 else ""
+    return f"near the {up} {side}".rstrip().replace("  ", " ") if up or side else "in the middle"
+
+
 def looks_same(a: Snapshot, b: Snapshot) -> bool:
     """Whether two looks at the screen show the same things. The clock ticking over doesn't count as a change."""
     if a.window != b.window:
@@ -376,10 +413,16 @@ class Teacher:
     """Gives one lesson at a time. run() blocks its (worker) thread until the lesson is over; stop() ends it."""
 
     def __init__(self, overlay, read_screen: Callable[[], Snapshot], hands=None, eyes=None, opener: Callable[[str], Optional[int]] = open_for_them,
-                 sleep: Callable[[float], None] = time.sleep, lessons=None):
+                 sleep: Callable[[float], None] = time.sleep, lessons=None, voice=None,
+                 buttons=None, trouble=lambda *a: None, tell=None):
+        self.trouble, self.tell = trouble, tell                   # core/report.py: what went wrong, and "Tell the maker"
+        self.voice = voice                                        # core/voice.py, or None to only show the steps
         self.lessons = lessons                                    # core/my_lessons.py, or None to remember nothing
         self.overlay, self.read_screen = overlay, read_screen
         self.hands = hands or Hands()
+        self.buttons = buttons                                    # core/note_buttons.py, or None for a note without them
+        if buttons is not None:
+            self.hands.over = buttons.hit
         self.eyes, self.opener = eyes or Eyes(), opener
         self._sleep = sleep
         self._now: Optional[Lesson] = None
@@ -388,9 +431,18 @@ class Teacher:
         """Ends the lesson, if there is one, and takes the plane down. An answer from the AI that's still on its way
         is thrown away when it comes: each lesson has its own stop, so it can't wake up over the next one."""
         lesson, self._now = self._now, None
+        self._hush()
         if lesson is not None:
             lesson.stop.set()
             self.overlay.clear()
+
+    def _say(self, text: str) -> None:
+        if self.voice is not None:
+            self.voice.say(text)
+
+    def _hush(self) -> None:
+        if self.voice is not None:
+            self.voice.stop()
 
     def busy(self) -> bool:
         return self._now is not None
@@ -423,6 +475,7 @@ class Teacher:
     def next_step(self, lesson: Lesson, snap: Snapshot, llm) -> Tuple[Step, Snapshot]:
         """The next step and the screen it's on. If the thing has gone by the time the AI has answered (a menu that
         was closing), the screen is read and asked about once more."""
+        self._rejoin(lesson, snap)
         step = self._as_before(lesson, snap)
         if step is None and lesson.kept:
             for _ in range(KEPT_LOOKS):                           # it may only be slow to appear
@@ -433,9 +486,13 @@ class Teacher:
                     break
             else:
                 logger.info("Not as it was last time: the AI carries on")
-                lesson.kept, lesson.astray = [], True
+                self._off_the_path(lesson)
+        if step is None and lesson.ending and not lesson.kept and not lesson.astray and lesson.clean:
+            step = Step("done", lesson.ending)
         if step is None:
             step = foreseen(lesson.plan, snap)
+            if step is not None and (step.item.kind, step.item.name) in lesson.refused:
+                step = None
             if step is not None and self.eyes.showing(step.item):
                 logger.info("Next step (as foreseen): click %r", step.item.name)
             else:
@@ -444,7 +501,7 @@ class Teacher:
                 except LLMUnavailable:
                     if not lesson.before or lesson.astray:
                         raise
-                    step = Step("done", "That was the last step.")    # all of them, as last time; no AI to look it over
+                    step = Step("done", lesson.ending or "That was the last step.")    # all of them, as last time; no AI to look it over
         if step.item is not None and not self.eyes.still_there(snap, step.item.rect) and not lesson.stop.is_set():
             logger.info("%r has gone: looking again", step.item.name)
             self.eyes.settle(0.3, stop=lesson.stop)
@@ -454,9 +511,26 @@ class Teacher:
             snap = self.read_screen()                             # everything has moved, and more of it shows
             step = self._as_before(lesson, snap) or self._still(step, snap) or foreseen(lesson.plan, snap) \
                 or self._pick(lesson, snap, llm)
-        if lesson.kept and not step.kept:
-            lesson.kept, lesson.astray = [], True
+        if lesson.kept and not step.kept and not step.told:
+            self._off_the_path(lesson)
         return step, snap
+
+    def _off_the_path(self, lesson: Lesson) -> None:
+        """What's on screen isn't what the known steps expected: the AI is asked from here."""
+        lesson.left = lesson.kept or lesson.left
+        lesson.kept, lesson.astray = [], lesson.before
+
+    def _in_words(self, lesson: Lesson) -> Optional[Step]:
+        """No AI to ask, in a lesson Lite came with: its next step is still true, so it's said without a circle. The
+        step stays next, for when its button does show."""
+        if not lesson.ending or lesson.retries:
+            return None                                           # they've said this way isn't right: don't say it again
+        if not lesson.left:
+            return Step("done", lesson.ending)
+        while len(lesson.left) > 1 and (lesson.left[0].get("optional") or lesson.left[0]["do"] == "scroll"):
+            lesson.left = lesson.left[1:]
+        lesson.kept, lesson.left, lesson.astray, lesson.told = lesson.left, [], False, lesson.left[0]
+        return Step("choose", lesson.told["say"], told=True, quiet=True)
 
     def _as_before(self, lesson: Lesson, snap: Snapshot, check: bool = True) -> Optional[Step]:
         """The next step from last time, if the thing it's about is here now. Scrolling is only for finding something:
@@ -465,15 +539,27 @@ class Teacher:
             return None
         seen = numbered(without_private(snap, everywhere=bool(lesson.last and lesson.last.do == "right_click")))
         for k, s in enumerate(lesson.kept, 1):
-            if s["do"] in ("open", "press"):
-                return Step(s["do"], s["say"], kept=k) if k == 1 else None
+            if s.get("unless") and s["unless"] == app_of(snap.window):
+                continue                                          # it's open already, at the place they were working in
+            if s["do"] in ("open", "press", "choose"):
+                passed = all(p.get("optional") or p.get("unless") or p is lesson.told or p["do"] == "scroll"
+                             for p in lesson.kept[:k - 1])
+                if k > 1 and not (passed and lesson.ending):
+                    return None
+                like = target(s, seen) if s["do"] == "choose" and s.get("name") else None
+                return Step(s["do"], s["say"], like if like is not None and self.eyes.showing(like) else None, kept=k,
+                            quiet=s["do"] == "choose" or bool(s.get("quiet")))
             if s["do"] == "scroll":
                 continue
             item = target(s, seen)
+            if s is lesson.told and k < len(lesson.kept) and target(lesson.kept[k], seen) is not None:
+                continue                                          # they've done it: what comes after it is here
             if item is not None and not (s["do"] == "click" and item.value == "on" and not _WANTS_OFF.search(lesson.goal)) \
                     and not (check and item.source == "uia" and not self.eyes.showing(item)):
                 logger.info("Next step (as last time): %s %r", s["do"], item.name)
                 return Step(s["do"], s["say"], item, kept=k)
+            if s.get("optional") or s is lesson.told and k < len(lesson.kept):
+                continue                                          # not needed here, or done already, going by the words
             break
         first = lesson.kept[0]
         return Step("scroll", first["say"], kept=1) if first["do"] == "scroll" else None
@@ -504,9 +590,22 @@ class Teacher:
         return True
 
     def _pick(self, lesson: Lesson, snap: Snapshot, llm, check: bool = True) -> Step:
+        """The next step from the AI, or in a starter lesson's own words when there's no AI to ask."""
+        try:
+            return self._from_ai(lesson, snap, llm, check)
+        except LLMUnavailable:
+            step = self._in_words(lesson)
+            if step is None:
+                raise
+            logger.info("No AI to ask: the next step in words: %r", step.say)
+            return step
+
+    def _from_ai(self, lesson: Lesson, snap: Snapshot, llm, check: bool = True) -> Step:
         """The next step, at something that's really showing. The list can name buttons in a hidden tab or a closed
         menu; the plane circling an empty spot would teach them not to trust it."""
         snap = numbered(without_private(snap, everywhere=bool(lesson.last and lesson.last.do == "right_click")))
+        if lesson.refused:
+            snap = numbered(snap, [i for i in snap.items if (i.kind, i.name) in lesson.refused])
         step = self._ask(lesson, snap, llm)
         if step.item is not None and step.item.kind == "Text" and lesson.last and lesson.last.item is not None \
                 and step.item.name == lesson.last.item.name:
@@ -531,17 +630,22 @@ class Teacher:
         return step if again.do == "stuck" else again            # Windows can be wrong about what's on top
 
     # -- the lesson
-    def run(self, goal: str, snap: Snapshot, llm, plane_xy: Tuple[int, int], bar) -> str:
-        """Gives the lesson and returns how it ended: done, answer, stuck, stopped, timeout or failed."""
+    def run(self, goal: str, snap: Snapshot, llm, plane_xy: Tuple[int, int], bar, starter: Optional[dict] = None) -> str:
+        """Gives the lesson and returns how it ended: done, answer, stuck, stopped, timeout or failed. starter: the one
+        Lite came with, for when they haven't got their own way of doing it."""
         lesson = self._begin(goal, plane_xy)
         try:
             had = self.lessons.find(goal) if self.lessons else None
-            lesson.kept, lesson.before = list(had["steps"]) if had else [], bool(had)
-            bar.status("We've done this one before" if had else "Working out the first step", "busy")
+            known = had or starter
+            lesson.kept, lesson.before = list(known["steps"]) if known else [], bool(known)
+            lesson.ending = starter["end"] if starter and not had else ""
+            lesson.refused = [("Button", name) for name in (starter or {}).get("avoid", ())]       # not from the AI either
+            bar.status("We've done this one before" if had else "I know this one" if known else "Working out the first step",
+                       "busy")
             try:
                 step = self._as_before(lesson, snap, check=False)
                 if step is None:                                       # check: the bar covers part of the screen
-                    lesson.kept, lesson.astray = [], lesson.before
+                    self._off_the_path(lesson)
                     step = self._pick(lesson, snap, llm, check=False)
             except LLMUnavailable as e:
                 bar.status(str(e), "bad")
@@ -552,6 +656,7 @@ class Teacher:
                 snap = self.read_screen()
                 step = self._as_before(lesson, snap) or self._still(step, snap, check=False) or self._pick(lesson, snap, llm)
             if step.do == "stuck":
+                self._went_wrong(lesson, step.say)
                 bar.status(step.say or "I can't see how to do that from here. Try asking it another way.", "bad")
                 return "stuck"
             bar.launch()
@@ -559,7 +664,9 @@ class Teacher:
             self._keep(lesson, how)
             return how
         except LLMUnavailable as e:
-            return self._last_words(lesson, str(e), "failed")
+            only = lesson.ending and lesson.retries and e.kind == "key"
+            return self._last_words(lesson, "That's the only way I know by myself. With a free AI key, I can look for "
+                                            "another: add one in Lite's Settings." if only else str(e), "failed")
         except Exception as e:
             logger.warning("The lesson failed: %s", e, exc_info=True)
             return self._last_words(lesson, "Something went wrong, so I stopped there. Ask me again.", "failed")
@@ -571,6 +678,8 @@ class Teacher:
         """Remembers a lesson that went well, for next time. Stopping half way says nothing about it."""
         if self.lessons is None:
             return
+        if lesson.ending and not lesson.astray:
+            return                                                # as Lite already knew it: nothing new to keep
         if how == "done" and lesson.clean and self.lessons.went_well(lesson.goal, lesson.given):
             logger.info("Kept the lesson %r (%d steps)", lesson.goal, len(lesson.given))
         elif lesson.astray and how in ("done", "stuck", "failed"):
@@ -580,6 +689,7 @@ class Teacher:
         repeats, waits = 0, 0
         while True:
             lesson.given += lesson.kept[:max(0, step.kept - 1)]   # scrolling not needed this time may be next time
+            known = lesson.kept[step.kept - 1] if step.kept else None
             lesson.kept = lesson.kept[step.kept:]
             if step.do == "wait" and waits < MAX_WAITS:
                 waits += 1
@@ -589,13 +699,27 @@ class Teacher:
             elif step.do == "open" and lesson.opened < MAX_OPENS:
                 snap = self._open(lesson, step, snap)
             elif step.do in ("open", "done", "answer", "stuck", "wait"):
-                return self._end(lesson, step)
+                how = self._end(lesson, step)
+                if how not in HELPS:
+                    return how
+                snap = self._from_stuck(lesson, how)
             else:
                 waits = 0
                 repeats = repeats + 1 if step.same_as(lesson.last) else 0
-                lesson.steps += 1
-                if repeats >= MAX_REPEATS or lesson.steps > MAX_STEPS:
-                    return self._last_words(lesson, "This isn't getting us there. Try asking it another way.", "stuck")
+                lesson.steps += 0 if lesson.undoing else 1        # the way back and the step it leads to share a number
+                if lesson.steps > MAX_STEPS:
+                    return self._last_words(lesson, "This isn't getting us there. Try asking it another way.", "stuck", offer=False)
+                if repeats >= MAX_REPEATS:
+                    how = self._last_words(lesson, "This isn't getting us there. Try asking it another way.", "stuck")
+                    if how not in HELPS:
+                        return how
+                    repeats, snap = 0, self._from_stuck(lesson, how)
+                    step, snap = self.next_step(lesson, snap, llm)
+                    continue
+                lesson.undoing = bool(known and known.get("undo"))
+                if not lesson.undoing:
+                    lesson.trail.append((known or step_of(step.do, step.say, step.item, snap), len(lesson.given)))
+                lesson.lost = 0
                 lesson.last, lesson.items = step, snap.items
                 lesson.plan = step.then
                 lesson.given.append(step_of(step.do, step.say, step.item, snap))
@@ -603,7 +727,8 @@ class Teacher:
                 ended, snap = self._until_done(lesson, step, snap)
                 if ended:
                     return ended
-                self._waiting(lesson, "Good. Finding the next step")
+                self._waiting(lesson, lesson.while_looking or "Good. Finding the next step")
+                lesson.while_looking = ""
             if self._over(lesson):
                 return "stopped"
             slow = threading.Timer(SLOW_S, self._still_thinking, [lesson])
@@ -664,16 +789,114 @@ class Teacher:
         rect = spot(step.item) if step.item else None
         warn = "Only click this if you're sure." if step.do == "click" and RISKY_CLICK.search(step.item.name) else ""
         panel, hint = self.eyes.panel_over(rect) or (None, "")
+        hint = " ".join(filter(None, (lesson.hint, hint, "Look for those words. You may need to scroll." if step.told else "")))
+        lesson.hint = ""
+        self._say(again or ". ".join(filter(None, (warn.rstrip("."), step.say.rstrip("."), hint))))
         lesson.panel = panel
         if panel and step.item is not None and step.item.source == "uia" and wordless(step.item, lesson.items):
             hint = "It's a small picture, not words. " + hint
         self.overlay.lesson(lesson.at, rect, step.say, f"Step {lesson.steps}", warn, panel=panel,
                             hint=again or hint or (WIN_KEY if "Win" in keys_in(step) else ""),
-                            keys=keys_in(step), dim=step.do != "drag")    # they watch the page change as they drag
+                            keys=keys_in(step), dim=step.do != "drag",    # they watch the page change as they drag
+                            **self._row(for_step(len(lesson.trail) < 2, bool(self.voice and self.voice.ready()))))
         if panel:
             lesson.at = beside(panel, rect)[0]
         elif rect:
             lesson.at = ring_point(ring_for(rect), 0.0)
+
+    def _row(self, which: Sequence[str]) -> dict:
+        return {"buttons": tuple(which)} if self.buttons is not None else {}
+
+    def _helped(self, lesson: Lesson, step: Step, did: str, talking: bool) -> Optional[Snapshot]:
+        """They pressed one of the note's buttons. None: the same step still stands. Otherwise the screen as it is now,
+        to go on from."""
+        logger.info("They pressed %r at step %d", did, lesson.steps)
+        if did == "again":
+            if not talking:                                       # pressed while it talks, it's to make it stop
+                self.voice.again(step.say)
+            return None
+        if did == "back":
+            return self._go_back(lesson, showing=not lesson.undoing)
+        if did == "wrong":
+            self._went_wrong(lesson, "They said that's not right")
+            return self._other_way(lesson, step)
+        lesson.lost += 1
+        if lesson.lost > 1:
+            self._went_wrong(lesson, "They couldn't see it")
+        now = self.read_screen()
+        if step.item is not None and lesson.lost == 1:
+            alike = [i for i in numbered(without_private(now, everywhere=True)).items
+                     if i.kind == step.item.kind and i.name == step.item.name and not i.off]
+            here = min(alike, key=lambda i: abs(i.center()[0] - step.item.center()[0])
+                       + abs(i.center()[1] - step.item.center()[1]), default=None)
+            if here is not None and (here.source != "uia" or self.eyes.showing(here)):
+                step.item = here
+                lesson.lost = 1
+                where = corner(here.rect, now.window_rect)
+                self._point(lesson, step, f"It's {where}." if lesson.panel else f"It's {where}, inside the bright circle.")
+                return None
+        if step.item is None and lesson.lost == 1 and step.do in ("choose", "press", "scroll"):
+            known = lesson.trail[-1][0] if lesson.trail else {}   # nothing was circled: say more, before asking the AI
+            self._point(lesson, step, known.get("look") or (
+                "The keys are on your keyboard. Hold the first one down while you press the last." if step.do == "press"
+                else "There's no circle for this one. Look for it yourself, and take your time."))
+            return None
+        lesson.done.append(f'{lesson.steps}. You said "{step.say}". They can\'t find that on their screen: '
+                           "say where it is in other words, or show another way there.")
+        lesson.left = ([lesson.trail[-1][0]] if lesson.trail and not lesson.undoing else []) + lesson.kept
+        lesson.kept, lesson.astray, lesson.clean, lesson.plan = [], lesson.before, False, []
+        lesson.detour = 0
+        return now
+
+    def _rejoin(self, lesson: Lesson, snap: Snapshot) -> None:
+        """The AI has shown them round something they couldn't see. When one of the steps Lite knew comes next after all, it
+        goes on from there: the AI had called a lesson done with half of it to go (2026-12-30, live)."""
+        if not lesson.ending or lesson.retries or lesson.detour < 1:
+            return
+        seen = numbered(without_private(snap))
+        for k, s in enumerate(lesson.left[1:], 1):
+            item = target(s, seen) if s.get("name") else None
+            if item is not None and self.eyes.showing(item):
+                logger.info("Back on the known steps, at %r", item.name)
+                lesson.kept, lesson.left, lesson.plan = lesson.left[k:], [], []
+                lesson.astray, lesson.clean, lesson.told = False, True, None
+                return
+
+    def _other_way(self, lesson: Lesson, step: Optional[Step]) -> Snapshot:
+        """This isn't what they need (step), or there was no way on (None): the AI looks for another."""
+        lesson.retries += 1
+        if step is not None and step.item is not None:
+            lesson.refused.append((step.item.kind, step.item.name))
+        lesson.done.append(f'{lesson.steps}. You said "{step.say}". They say that isn\'t what they need: never suggest it '
+                           "again, and choose a different way." if step is not None else
+                           "You said there was no way on from here. They'd like you to try a different way.")
+        lesson.kept, lesson.left, lesson.plan = [], [], []
+        lesson.astray, lesson.clean, lesson.last = lesson.before, False, None
+        return self.read_screen()
+
+    def _from_stuck(self, lesson: Lesson, how: str) -> Snapshot:
+        return self._other_way(lesson, None) if how == "retry" else self._go_back(lesson, showing=False)
+
+    def _go_back(self, lesson: Lesson, showing: bool) -> Snapshot:
+        """The step before is given again, after a way back to where it was, when the window has one. showing: whether one
+        of the lesson's steps is on screen now; when Lite is stuck, the step before is the last one they did."""
+        now = self.read_screen()
+        here, _ = lesson.trail.pop() if showing and lesson.trail else ({}, 0)
+        was, given = lesson.trail.pop() if lesson.trail else (here, 0)
+        after = [here] if here and here is not was and (lesson.kept or lesson.ending) else []
+        lesson.kept = ([was] if was else []) + after + lesson.kept
+        lesson.given, lesson.steps = lesson.given[:given], len(lesson.trail)
+        lesson.plan, lesson.last, lesson.told = [], None, None
+        lesson.done.append("They went back to the step before.")
+        w = now.window_rect
+        backs = [i for i in now.items if i.kind == "Button" and i.name.strip().lower() == "back" and not i.off
+                 and (w is None or _in(i, w)) and self.eyes.showing(i)]
+        if was.get("do") in ("click", "double_click") and len(backs) == 1 and target(was, numbered(now)) is None:
+            lesson.kept.insert(0, {"do": "click", "say": "Click the back arrow, near the top left", "kind": "Button",
+                                   "name": backs[0].name, "undo": True})
+        elif was.get("do") in ("type", "press") and not was.get("quiet"):
+            lesson.hint = "To undo it first, hold Ctrl and press Z."
+        return now
 
     def _until_done(self, lesson: Lesson, step: Step, before: Snapshot) -> Tuple[str, Snapshot]:
         """Waits for them to do the step, or something else that changed the screen. Returns ("", the screen now), or
@@ -685,11 +908,23 @@ class Teacher:
             return self.read_screen()
         while True:
             did = self.hands.wait(step.do, rect, lesson.stop, PATIENCE_S)
+            talking = self.voice is not None and self.voice.talking()
+            self._hush()                                          # they've done it: no need to hear the rest
+            if did in HELPS:
+                lesson.while_looking = {"back": "Okay, back a step"}.get(did, "Okay, let me look again")
+                now = self._helped(lesson, step, did, talking)
+                rect = step.item.rect if step.item else None      # it may have moved
+                if now is None:
+                    lesson.while_looking = ""
+                    continue
+                return "", now
             if did in ("esc", "timeout"):
                 self.stop()
             if did in ("esc", "timeout", "stopped"):
                 return "timeout" if did == "timeout" else "stopped", before
             now, click = self.hands.during(look)
+            if click is not None and self.buttons is not None and self.buttons.hit(click.at):
+                click = None                                      # a second click on the button they'd just pressed
             if click is not None and did != "done" and self.hands.judge(step.do, rect, click):
                 did = self.hands.judge(step.do, rect, click)      # they did it while the screen was being read
                 now, _ = self.hands.during(look)
@@ -707,33 +942,57 @@ class Teacher:
                 what += (" Nothing on screen changed (that's fine for a switch or a box)." if did == "done"
                          else " Nothing on screen changed, so that didn't work.")
             as_asked = did == "done" or did == "keys" and step.do in ("press", "type", "scroll", "drag")
-            if same or not as_asked:
+            if same and not step.quiet or not as_asked:
                 lesson.clean = False
                 lesson.plan = []                                  # off the path: ask
             lesson.done.append(f'{lesson.steps}. You said "{step.say}". {what}')
+            lesson.detour += 1
             return "", now
 
     def _end(self, lesson: Lesson, step: Step) -> str:
         if step.do == "done":
             self.overlay.finish(lesson.at, step.say or "That's it!")
+            self._say(step.say or "That's it!")
             return "done"
         if step.do == "wait":
             return self._last_words(lesson, "It's taking a while to load. Ask me again when it's ready.", "stuck")
         lost = "I can't see a way on from here. Try asking it another way."
         return self._last_words(lesson, lost if step.do == "open" else step.say or lost, step.do)
 
-    def _last_words(self, lesson: Lesson, say: str, how: str) -> str:
+    def _last_words(self, lesson: Lesson, say: str, how: str, offer: bool = True) -> str:
         if lesson.stop.is_set():
             return "stopped"
-        self._note(lesson, None, say)
-        return how
+        which = []
+        if how == "stuck":
+            self._went_wrong(lesson, say)
+            if offer and lesson.retries < MAX_RETRIES:
+                which = ["retry", "back"] if lesson.trail else ["retry"]
+            which += ["tell"] if self.tell is not None else []
+        did = self._note(lesson, None, say, which)
+        if did == "tell":
+            self.tell()
+            return how
+        return did or how
 
-    def _note(self, lesson: Lesson, rect: Optional[Rect], say: str) -> None:
-        """A note that stays until they click anywhere, press Esc, or have had time to read it."""
-        self.overlay.lesson(lesson.at, rect, say, "", "", "Esc closes")
-        self.hands.wait("note", None, lesson.stop, NOTE_S)
+    def _went_wrong(self, lesson: Lesson, said: str) -> None:
+        last = lesson.trail[-1][0].get("say", "") if lesson.trail else ""
+        self.trouble(lesson.goal, f"step {lesson.steps}, \"{last}\"" if last else "the first step", said,
+                     "Lite's own lesson" if lesson.ending else "one from last time" if lesson.before else "the AI")
+
+    def _note(self, lesson: Lesson, rect: Optional[Rect], say: str, which: Sequence[str] = ()) -> str:
+        """A note that stays until they click anywhere, press Esc, or have had time to read it. Returns the button of its
+        own they pressed (which: the ones it has), or ""."""
+        self.overlay.lesson(lesson.at, rect, say, "", "", "Esc closes", **(self._row(which) if which else {}))
+        self._say(say)
+        did = self.hands.wait("note", None, lesson.stop, NOTE_S)
+        self._hush()
+        if did in which and not lesson.stop.is_set():
+            if did == "tell":                                     # the lesson is over: the note goes
+                self.overlay.clear()
+            return did
         if not lesson.stop.is_set():                              # stopped: something newer may be showing already
             self.overlay.clear()
+        return ""
 
     def show(self, rect: Optional[Rect], say: str, plane_xy: Tuple[int, int]) -> None:
         """Just a note about one thing (core/explain.py), outside a lesson."""

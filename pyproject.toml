@@ -46,6 +46,7 @@ dependencies = [
     'winrt-Windows.Foundation==3.2.1; sys_platform == "win32"',
     'winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"',
     'winrt-Windows.Globalization==3.2.1; sys_platform == "win32"',
+    'winrt-Windows.Media.SpeechSynthesis==3.2.1; sys_platform == "win32"',
 ]
 
 [project.scripts]

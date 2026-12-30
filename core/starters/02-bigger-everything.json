@@ -1,0 +1,45 @@
+{
+ "id": "bigger-everything",
+ "goal": "make everything on the screen bigger",
+ "ask": [
+  "bigger|larger|enlarge|small|tiny everything|icons|icon",
+  "bigger|larger|small|tiny screen"
+ ],
+ "also": "size screen all and pictures buttons display windows change settings on",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click System, on the left",
+   "kind": "ListItem",
+   "name": "System",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Display",
+   "kind": "ListItem",
+   "name": "Display",
+   "app": "settings"
+  },
+  {
+   "do": "scroll",
+   "say": "Scroll down a little"
+  },
+  {
+   "do": "click",
+   "say": "Click the box beside Scale",
+   "kind": "ComboBox",
+   "name": "Scale",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Click a bigger number in the list. The screen changes right away"
+  }
+ ],
+ "end": "Done! Too big? Do the same again with a smaller number."
+}

@@ -1,0 +1,33 @@
+{
+ "id": "undelete",
+ "goal": "get back something I deleted",
+ "ask": [
+  "deleted|recover|restore|undelete file|files|folder|photo|photos|picture|pictures|document|documents|something|it|this",
+  "get back|accident|accidentally|mistake deleted",
+  "i|i've|just|accidentally deleted|erased *"
+ ],
+ "avoid": [
+  "Restore all items",
+  "Empty Recycle Bin"
+ ],
+ "never": "email emails mail message messages text texts contact contacts app apps program programs tab tabs history account phone browser website bookmark",
+ "also": "get back by accident accidentally mistake deleted i've an want file files folder photo photos picture pictures document documents thing",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Recycle Bin"
+  },
+  {
+   "do": "choose",
+   "say": "Right-click the thing you want back. Not there? Then it's gone from this computer",
+   "look": "Too much in there? Type its name in the search box, near the top right of that window."
+  },
+  {
+   "do": "click",
+   "say": "Click Restore",
+   "kind": "MenuItem",
+   "name": "Restore"
+  }
+ ],
+ "end": "It's back where it was before you deleted it."
+}

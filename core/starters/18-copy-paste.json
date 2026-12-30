@@ -1,0 +1,30 @@
+{
+ "id": "copy-paste",
+ "goal": "copy and paste",
+ "ask": [
+  "copy paste",
+  "copy|paste text|words|this|something|it|sentence|paragraph"
+ ],
+ "also": "copy paste text words sentence paragraph part from one place another put somewhere else",
+ "steps": [
+  {
+   "do": "choose",
+   "say": "Hold the mouse button down and drag across the words, so they're highlighted"
+  },
+  {
+   "do": "press",
+   "say": "Hold Ctrl and press C. That copies them",
+   "quiet": true
+  },
+  {
+   "do": "choose",
+   "say": "Click where you want the words to go"
+  },
+  {
+   "do": "press",
+   "say": "Hold Ctrl and press V. That puts them there",
+   "quiet": true
+  }
+ ],
+ "end": "That's copy and paste! It works for pictures and files too."
+}

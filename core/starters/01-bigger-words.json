@@ -1,0 +1,45 @@
+{
+ "id": "bigger-words",
+ "goal": "make the words bigger",
+ "offer": true,
+ "ask": [
+  "bigger|larger|enlarge|increase|small|tiny text|words|letters|font|fonts|writing",
+  "read|see can't|cannot|hard text|words|letters|font|writing"
+ ],
+ "also": "size sized everywhere can't cannot hard windows settings enough all change read see small tiny",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Accessibility, on the left",
+   "kind": "ListItem",
+   "name": "Accessibility",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Text size",
+   "kind": "ListItem",
+   "name": "Text size",
+   "app": "settings"
+  },
+  {
+   "do": "drag",
+   "say": "Drag the dot to the right until the words look big enough",
+   "kind": "Slider",
+   "name": "Text size",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Apply",
+   "kind": "Button",
+   "name": "Apply",
+   "app": "settings"
+  }
+ ],
+ "end": "That's it! The words are bigger everywhere now."
+}

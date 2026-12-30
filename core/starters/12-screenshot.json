@@ -1,0 +1,22 @@
+{
+ "id": "screenshot",
+ "goal": "take a picture of the screen",
+ "ask": [
+  "screenshot|screenshots",
+  "print screen",
+  "take|capture|snap|save picture|photo|shot|copy screen"
+ ],
+ "also": "take capture snap screen whole part save print picture photo shot",
+ "steps": [
+  {
+   "do": "press",
+   "say": "Hold the Windows key and Shift, and press S",
+   "quiet": true
+  },
+  {
+   "do": "choose",
+   "say": "The screen goes dim. Hold the mouse button down and drag across the part you want"
+  }
+ ],
+ "end": "Got it! It's in your Pictures, under Screenshots. To put it in an email, click there and press Ctrl+V."
+}

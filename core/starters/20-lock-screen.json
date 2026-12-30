@@ -1,0 +1,55 @@
+{
+ "id": "lock-screen",
+ "goal": "change my lock screen picture",
+ "ask": [
+  "lock change|new|different|set|put|pick|choose|switch|picture|photo"
+ ],
+ "also": "screen picture photo background wallpaper image as own use different",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Personalization, on the left",
+   "kind": "ListItem",
+   "name": "Personalization",
+   "app": "settings"
+  },
+  {
+   "do": "scroll",
+   "say": "Scroll down a little"
+  },
+  {
+   "do": "click",
+   "say": "Click Lock screen",
+   "kind": "ListItem",
+   "name": "Lock screen",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click this box to see the kinds of picture",
+   "kind": "ComboBox",
+   "name": "Personalize your lock screen",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Click Picture in the list"
+  },
+  {
+   "do": "click",
+   "say": "Click Browse photos",
+   "kind": "Button",
+   "name": "Browse photos",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Click a photo you like, then click Choose picture"
+  }
+ ],
+ "end": "Done! You'll see it the next time your screen is locked."
+}

@@ -359,18 +359,19 @@ def _on_top(item) -> bool:
     """Whether a listed button is what's really on screen at its centre (not one in a hidden tab or under a dialog):
     Windows is asked what's at that point, and that, or something it sits in, must be the same button."""
     import uiautomation as auto
+    from core import screen_read
     x, y = item.center()
     try:
-        with auto.UIAutomationInitializerInThread():
-            c = auto.ControlFromPoint(x, y)
-            for _ in range(4):                      # the point may land on the button's label: look a little way up
-                if c is None:
-                    return False
-                r = c.BoundingRectangle
-                if (_norm(c.Name) == _norm(item.name) and abs(r.left - item.rect[0]) <= 6
-                        and abs(r.top - item.rect[1]) <= 6):
-                    return True
-                c = c.GetParentControl()
+        screen_read.connect()
+        c = auto.ControlFromPoint(x, y)
+        for _ in range(4):                      # the point may land on the button's label: look a little way up
+            if c is None:
+                return False
+            r = c.BoundingRectangle
+            if (_norm(c.Name) == _norm(item.name) and abs(r.left - item.rect[0]) <= 6
+                    and abs(r.top - item.rect[1]) <= 6):
+                return True
+            c = c.GetParentControl()
     except Exception:
         return False
     return False

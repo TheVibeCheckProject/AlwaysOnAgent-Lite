@@ -120,6 +120,18 @@ const SETUP_STEPS = [
   },
   // Asking the plane for something, once, with Lite doing it in front of them: what the whole thing is for. Their
   // "yes" to Lite reading the screen is asked here, in setup's own words, instead of by the bar later.
+  // Asked once, before the first help on their screen. "Hear it" first: nobody can say yes to a voice they haven't heard
+  {
+    id: "aloud", section: "On your screen", hero: "voice",
+    title: "Shall I *read the steps aloud*?",
+    lines: ["When I show you how to do something, I can say each step too."],
+    aside: "It's free, and it works without the internet.",
+    alt: [{ label: "Hear it", hear: true }],
+    choices: [
+      { label: "No, thanks", go: "meet", quiet: true, aloud: false },
+      { label: "Yes, please", go: "meet", aloud: true },
+    ],
+  },
   {
     id: "meet", section: "On your screen", hero: "plane",
     title: "Help, *right on your screen*",
@@ -241,7 +253,8 @@ const SETUP_STEPS = [
 
 // Where the AI's steps lead: the plane, where there is one, or straight to the end
 function setupAfterAI() {
-  return setup.planeHere ? "meet" : "done";
+  if (!setup.planeHere) return "done";
+  return setup.voiceHere ? "aloud" : "meet";
 }
 
 // Groq as a backup is one of the extras at the end; as the only AI, it's the AI stage itself
@@ -275,6 +288,9 @@ const SETUP_DOODLES = {
   clip: '<path class="ink cyan" d="M38 16 C 52 15, 70 15, 84 16 C 87 16, 89 18, 89 21 C 90 40, 90 62, 89 80 C 89 83, 87 85, 84 85 C 70 86, 52 86, 38 85 C 35 85, 33 83, 33 80 C 32 62, 32 40, 33 21 C 33 18, 35 16, 38 16 Z"/>' +
     '<path class="ink gold" d="M50 11 C 57 10, 65 10, 72 11 C 73 15, 73 19, 72 22 C 65 23, 57 23, 50 22 C 49 19, 49 15, 50 11 Z"/>' +
     '<path class="ink pink" d="M44 44 C 56 43, 66 43, 78 44 M44 58 C 54 57, 62 57, 70 58"/>',
+  voice: '<path class="ink cyan" d="M24 36 C 24 34, 25 33, 27 33 L 40 33 L 57 18 C 59 16, 61 17, 61 20 L 61 70 C 61 73, 59 74, 57 72 L 40 57 L 27 57 C 25 57, 24 56, 24 54 Z"/>' +
+    '<path class="ink gold" d="M72 34 C 78 40, 78 50, 72 56"/>' +
+    '<path class="ink pink" d="M82 24 C 95 35, 95 55, 82 66"/>',
   arrow: '<path class="ink gold" d="M14 18 C 44 6, 88 16, 86 48 C 85 60, 79 70, 72 77"/>' +
     '<path class="ink gold" d="M60 68 C 64 71, 68 74, 72 78 C 75 72, 78 67, 82 62"/>',
   phone: '<path class="ink cyan" d="M40 10 C 52 8, 64 8, 74 10 C 78 11, 80 14, 80 18 C 81 38, 81 58, 80 74 C 80 78, 77 81, 73 81 ' +
@@ -296,6 +312,7 @@ const setup = {
   testTimer: null,
   got: {},              // provider -> Lite picked its key up for them, so there was nothing to paste
   planeHere: false,       // the plane and its bar are running on this computer: "On your screen" can show them
+  voiceHere: false,     // there's a voice on this computer to read with (core/voice.py)
   autoClicked: false,   // ...and Lite clicked the buttons too ("Do it for me")
   guideHere: null,      // can the plane show them on this computer (Windows)? null until Lite has said
   guideOn: false,       // the guide is running now
@@ -351,6 +368,13 @@ function setupGo(id) {
   if (been >= 0) setup.history.length = been;
   else setup.history.push(setup.current);
   setupFlyTo(index, 1);
+}
+
+// Kept straight away: the rest of setup saves names and keys, and this is neither
+function setupAloud(aloud) {
+  fetch("/api/settings", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ point_me: { aloud } }),
+  }).catch((err) => console.warn("Couldn't save that:", err));
 }
 
 async function setupNext() {
@@ -1024,7 +1048,10 @@ function setupShow(index) {
     for (const c of step.choices) {
       const b = setupEl("button", c.quiet ? "setup-button quiet" : "setup-button", c.label);
       b.type = "button";
-      b.addEventListener("click", () => setupGo(c.go));
+      b.addEventListener("click", () => {
+        if (c.aloud !== undefined) setupAloud(c.aloud);
+        setupGo(c.go);
+      });
       choices.appendChild(b);
     }
   } else {
@@ -1040,9 +1067,12 @@ function setupShow(index) {
   if (alts.length) {
     const row = setupEl("div", "setup-alts");
     for (const a of alts) {
-      const alt = setupEl("button", a.point ? "setup-alt-link setup-point" : "setup-alt-link", a.label);
+      const alt = setupEl("button", a.hear ? "setup-chip" : a.point ? "setup-alt-link setup-point" : "setup-alt-link", a.label);
       alt.type = "button";
-      alt.addEventListener("click", () => (a.point ? setupGuideStart(step, false) : setupGo(a.go)));
+      alt.addEventListener("click", () => {
+        if (a.hear) return hearVoice({});
+        return a.point ? setupGuideStart(step, false) : setupGo(a.go);
+      });
       row.appendChild(alt);
     }
     body.appendChild(row);
@@ -1067,6 +1097,7 @@ async function setupGuideCheck() {
     const here = await (await fetch("/api/setup/guide")).json();
     ok = !!here.available;
     setup.planeHere = !!here.plane;
+    setup.voiceHere = setup.planeHere && (await (await fetch("/api/voice")).json()).voices.length > 0;
   } catch (e) {
     ok = false;
   }

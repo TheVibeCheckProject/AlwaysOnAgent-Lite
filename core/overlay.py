@@ -500,6 +500,7 @@ class Overlay:
         self._jobs: "queue.Queue" = queue.Queue()
         self._thread: Optional[threading.Thread] = None
         self._hwnd = None
+        self.buttons = None                                       # core/note_buttons.py: the ones under a lesson's note
 
     def _put(self, build, private: bool = False) -> None:
         """build(screen, scale) -> the scenes to show, one after another. It's called in the overlay's own thread, so
@@ -529,14 +530,16 @@ class Overlay:
     # screen is read between steps, so they're left out of screenshots too.
     def lesson(self, origin: Point, rect: Optional[Rect], say: str, step: str = "", warn: str = "",
                close: str = "Esc stops", panel: Optional[Rect] = None,
-               hint: str = "", keys=(), dim: bool = True) -> None:
+               hint: str = "", keys=(), dim: bool = True, buttons=()) -> None:
         """Fly to rect, circle it, and leave a note beside it saying what to do. With no rect (press a key, scroll),
         just the note. panel: the Start menu or the like that rect is in, where nothing can be drawn: the plane stops
         at its edge and points in, and hint says where to look. keys: keyboard
-        keys to draw on the note. dim: darken everything else. Stays until the next thing."""
+        keys to draw on the note. dim: darken everything else. buttons: which of core/note_buttons.py's go under the
+        note. Stays until the next thing."""
         from core import lesson_frames
         self._put(lambda screen, scale: lesson_frames.step_scenes(origin, rect, say, step, warn, close, screen, scale,
-                                                                    panel, hint, keys, dim),
+                                                                    panel, hint, keys, dim,
+                                                                    buttons if self.buttons is not None else ()),
                   private=True)
 
     def waiting(self, at: Point, say: str = "") -> None:
@@ -630,6 +633,17 @@ class Overlay:
                 logger.error("The overlay failed: %s", e)
             if self._jobs.empty():                            # straight on to the next: no blink between them
                 u32.ShowWindow(hwnd, SW_HIDE)
+                self._lay_buttons(None)
+
+    def _lay_buttons(self, frames) -> None:
+        """Puts a scene's buttons on the screen, or takes them away."""
+        row = getattr(frames, "buttons", None)
+        if self.buttons is None:
+            return
+        if row is None:
+            self.buttons.hide()
+        else:
+            self.buttons.show(row[1], row[0], row[2])
 
     def _animate(self, u32, g32, hwnd, msg, frames) -> bool:
         """Plays one scene. False when a newer job cut it short."""
@@ -649,6 +663,8 @@ class Overlay:
         try:
             start = time.perf_counter() - skipped
             shown, painted, raised = False, set(), -1.0
+            row_at = getattr(frames, "buttons_after", None)       # when this scene's buttons come up
+            self._lay_buttons(None)
             while True:
                 if not self._jobs.empty():                    # a newer ask: drop this one
                     return False
@@ -662,10 +678,16 @@ class Overlay:
                 if not shown:
                     u32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
                     shown = True
+                if row_at is not None and now >= row_at:
+                    row_at, raised = None, -1.0
+                    self._lay_buttons(frames)
                 if time.perf_counter() - raised > 0.4:
                     # Back above the taskbar, which also counts as "always on top": whichever was used last wins, and
                     # it covered half a circle round one of its own buttons
-                    u32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # NOSIZE | NOMOVE | NOACTIVATE
+                    row = self.buttons.window if self.buttons is not None else None
+                    if row:                                       # the note's buttons first, and this just below them
+                        u32.SetWindowPos(row, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+                    u32.SetWindowPos(hwnd, row or -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # NOSIZE | NOMOVE | NOACTIVATE
                     raised = time.perf_counter()
                 while u32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):              # PM_REMOVE
                     u32.TranslateMessage(ctypes.byref(msg))

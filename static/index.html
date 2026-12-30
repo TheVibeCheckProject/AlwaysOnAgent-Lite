@@ -359,6 +359,31 @@
                 </div>
                 <input type="checkbox" class="switch" role="switch" id="setting-plane-button" checked>
               </div>
+              <!-- Shown only where there are voices to read with (core/voice.py) -->
+              <div id="aloud" class="aloud" hidden>
+                <div class="switch-row">
+                  <div class="switch-text">
+                    <label for="setting-aloud">Read the steps aloud</label>
+                    <span>I say each step as I show it. It's free, and the words stay on this computer.</span>
+                  </div>
+                  <input type="checkbox" class="switch" role="switch" id="setting-aloud" aria-controls="aloud-options">
+                </div>
+                <div id="aloud-options" class="aloud-options" hidden>
+                  <div class="field">
+                    <label for="setting-voice">Voice</label>
+                    <select id="setting-voice" name="voice" class="form-input"></select>
+                  </div>
+                  <fieldset class="field speeds">
+                    <legend>Speed</legend>
+                    <div class="speed-row">
+                      <label><input type="radio" name="speed" value="slow"> Slow</label>
+                      <label><input type="radio" name="speed" value="normal" checked> Normal</label>
+                      <label><input type="radio" name="speed" value="fast"> Fast</label>
+                    </div>
+                  </fieldset>
+                  <button type="button" class="btn-secondary" id="btn-try-voice">Hear it</button>
+                </div>
+              </div>
               <div id="my-lessons" class="lessons" hidden>
                 <h3>Things it taught you</h3>
                 <p>Ask again and you get the same steps, faster. They stay on this computer.</p>
@@ -392,6 +417,15 @@
               </div>
               <p class="note-line">Your AI keys, Google sign-in and phones aren't in the file. Add those again after restoring.</p>
               <p class="note-line" id="backup-status" role="status"></p>
+            </div>
+          </section>
+
+          <!-- Tell the maker (core/report.py). Hidden on a phone: it's about lessons on this computer -->
+          <section class="setting" id="tell-section" hidden>
+            <div class="setting-about"><h2>Something not working?</h2><p>Every message helps the next person.</p></div>
+            <div class="setting-body">
+              <p>I'll write a short note about what went wrong. You read it, change it if you like, and send it. Your name isn't on it.</p>
+              <div class="actions"><button class="btn-secondary" id="btn-tell" type="button">Tell the maker</button></div>
             </div>
           </section>
 
@@ -533,6 +567,26 @@
           <button type="button" class="btn-secondary" id="note-cancel">Cancel</button>
           <button type="submit" class="btn-primary">Save note</button>
         </div>
+      </form>
+    </dialog>
+
+    <!-- Tell the maker: the whole of what would be sent, theirs to change. Nothing leaves until they press Send it. No
+         light dismiss: a stray click shouldn't lose their words -->
+    <dialog class="app-dialog" id="report-dialog" aria-labelledby="report-title">
+      <form class="sheet" id="report-form">
+        <h2 id="report-title">Tell the maker</h2>
+        <div class="report-fields" id="report-fields">
+        <p id="report-about">Only what's in this box is sent, without your name. Add what happened, and change or delete anything you like.</p>
+        <div class="field"><label for="report-text">Your message</label><textarea class="form-input" id="report-text" name="report" rows="9" required maxlength="4000" aria-describedby="report-about"></textarea></div>
+        <div class="field"><label for="report-reply">Want an answer? Your email <span class="optional">(only if you like)</span></label><input type="email" class="form-input" id="report-reply" name="reply" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false"></div>
+        </div>
+        <p class="report-status" id="report-status" role="status"></p>
+        <div class="confirm-actions" id="report-actions">
+          <button type="button" class="btn-quiet" id="report-email">Use my own email</button>
+          <button type="button" class="btn-secondary" id="report-cancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="report-send">Send it</button>
+        </div>
+        <div class="confirm-actions" id="report-done" hidden><button type="button" class="btn-primary" id="report-close">Close</button></div>
       </form>
     </dialog>
 

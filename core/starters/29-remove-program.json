@@ -1,0 +1,37 @@
+{
+ "id": "remove-program",
+ "goal": "remove a program I don't use",
+ "ask": [
+  "remove|uninstall|delete|rid program|programs|app|apps|software"
+ ],
+ "also": "don't use of from anymore old unwanted no longer want some any",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Apps, on the left",
+   "kind": "ListItem",
+   "name": "Apps",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Installed apps",
+   "kind": "ListItem",
+   "name": "Installed apps",
+   "app": "settings"
+  },
+  {
+   "do": "choose",
+   "say": "Find the program in the list, and click the three dots beside it"
+  },
+  {
+   "do": "choose",
+   "say": "Click Uninstall, but only if you know what it is. Not sure? Click anywhere else"
+  }
+ ],
+ "end": "If it asks again, that's your last chance to keep it. Follow what it says to finish."
+}

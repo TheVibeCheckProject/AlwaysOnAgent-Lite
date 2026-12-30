@@ -1,0 +1,56 @@
+{
+ "id": "wifi",
+ "goal": "connect to the Wi-Fi",
+ "offer": true,
+ "ask": [
+  "wifi connect|on|join|get|log|find|setup|hook|connected"
+ ],
+ "also": "internet network new set up onto to into house home use pick choose in",
+ "steps": [
+  {
+   "do": "open",
+   "say": "Settings"
+  },
+  {
+   "do": "click",
+   "say": "Click Network & internet, on the left",
+   "kind": "ListItem",
+   "name": "Network & internet",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Click the word Wi-Fi",
+   "kind": "ListItem",
+   "name": "Wi-Fi",
+   "app": "settings"
+  },
+  {
+   "do": "click",
+   "say": "Wi-Fi is off. Click its switch to turn it on",
+   "kind": "Button",
+   "name": "Wi-Fi",
+   "app": "settings",
+   "switch": true,
+   "optional": true
+  },
+  {
+   "do": "click",
+   "say": "Click Show available networks",
+   "kind": "Button",
+   "name": "Show available networks",
+   "app": "settings",
+   "optional": true
+  },
+  {
+   "do": "choose",
+   "say": "Click the name of your Wi-Fi. No list? You may be connected already",
+   "look": "Its name is often on a sticker on the box your internet comes from."
+  },
+  {
+   "do": "choose",
+   "say": "Click Connect. Then type your Wi-Fi password yourself and click Next"
+  }
+ ],
+ "end": "When it says Connected under the name, you're online."
+}
