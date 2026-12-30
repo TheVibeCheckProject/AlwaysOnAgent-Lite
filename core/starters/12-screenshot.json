@@ -6,6 +6,7 @@
   "print screen",
   "take|capture|snap|save picture|photo|shot|copy screen"
  ],
+ "does": "command",
  "also": "take capture snap screen whole part save print picture photo shot",
  "steps": [
   {

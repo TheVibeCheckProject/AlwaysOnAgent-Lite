@@ -6,6 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
+### Added
+
+- Told what to do, Lite does it; asked how, it teaches it. New things it does when told: make a folder, copy, paste, undo,
+  print (up to the print window), scroll, zoom, browser tabs, volume and mute, screenshots, put a window away or fill the
+  screen with it, reminders and to-dos, and looking something up on the web.
+- Your own words. When the plain words don't settle what's meant, the AI picks which of the things Lite can do it is.
+  What it comes to has to be real: an app that's on the computer, a site Lite knows. Anything Lite can't do itself, it
+  shows you how to do.
+- Quick questions get an answer (*how many cups in a quart?*). The time and the day come from the computer's own clock.
+  Anything that changes, like the weather, is looked up, never made up.
+- A note says how it went when nothing on the screen shows it: *I'll remind you tomorrow at 10:00 AM*.
+
+### Changed
+
+- What you type in the question bar goes to the AI you chose when the plain words don't settle it, with the sort of
+  window you're in ("a web browser"), never its title.
+- The opening animation and the installer are made from open source parts only, and the installer is smaller.
+
+### Fixed
+
+- "Open a notepad" looked for an app called "a notepad", and then for a website.
+- What Lite said after doing something was never seen, not even that it didn't work.
+- "Press page down", "press page up" and "press backspace" did nothing.
+- Installing over an older version left some of its files behind, which could stop Lite from opening. They're cleared first
+  now. What you've saved is kept somewhere else and isn't touched.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

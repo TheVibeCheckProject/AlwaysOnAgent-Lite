@@ -1,10 +1,17 @@
 <!-- AlwaysOnAgent Lite -->
 
-<p align="center"><img src=".github/readme/banner.svg" width="100%" alt="AlwaysOnAgent Lite: step-by-step help, right on your screen"></p>
+<p align="center"><img src=".github/readme/banner.svg" width="100%" alt="AlwaysOnAgent Lite: tell it what to do, or ask it to show you"></p>
 
-<p align="center"><img src="https://img.shields.io/badge/Windows_10_%2B_11-0078D6?style=for-the-badge" alt="Windows 10 %2B 11"> <img src="https://img.shields.io/badge/free-to_use-10B981?style=for-the-badge" alt="free to use"> <img src="https://img.shields.io/badge/beta-1.2.0-F5B301?style=for-the-badge" alt="beta 1.2.0"> <img src="https://img.shields.io/badge/no_coding-EC4899?style=for-the-badge" alt="no coding"> <img src="https://img.shields.io/badge/1%2C283_tests-06B6D4?style=for-the-badge&logo=pytest&logoColor=white" alt="1,283 tests"> <img src="https://img.shields.io/badge/license-MIT-6E7681?style=for-the-badge" alt="license MIT"></p>
+<p align="center"><img src="https://img.shields.io/badge/Windows_10_%2B_11-0078D6?style=for-the-badge" alt="Windows 10 %2B 11"> <img src="https://img.shields.io/badge/free-to_use-10B981?style=for-the-badge" alt="free to use"> <img src="https://img.shields.io/badge/beta-1.3.0-F5B301?style=for-the-badge" alt="beta 1.3.0"> <img src="https://img.shields.io/badge/no_coding-EC4899?style=for-the-badge" alt="no coding"> <img src="https://img.shields.io/badge/1%2C372_tests-06B6D4?style=for-the-badge&logo=pytest&logoColor=white" alt="1,372 tests"> <img src="https://img.shields.io/badge/license-MIT-6E7681?style=for-the-badge" alt="license MIT"></p>
 
-Ask how to do something on your computer, in your own words. Lite highlights what to click on your **real screen**, one step at a time, until it's done. It also writes for you, finds your files, fills in forms, and remembers what you tell it. It's free, it runs on your computer, and setup takes about 3 minutes, with no coding.
+**A free helper for your Windows computer, made for people who aren't tech savvy.** Tell it what to do, in your own words, and it does it. Or ask it to show you, and it circles what to click on your **real screen**, one step at a time, so you learn it at your own pace. You don't have to know what anything is called. Setup takes about 3 minutes, with no coding.
+
+| Tell it what to do | Or ask it to show you |
+|:---|:---|
+| *"Go to the desktop"* | *"How do I make a new folder?"* |
+| *"Create a folder called Recipes"* | *"How do I add a photo to my email?"* |
+| *"Remind me to call the dentist tomorrow at 10"* | *"How do I change my wallpaper?"* |
+| *"Write a thank-you note to my neighbor"* | *"The words are too small"* |
 
 <p align="center"><img src=".github/readme/lesson.gif" width="100%" alt="Someone writing an email asks how to add a photo. Lite circles the Attach button, they click it, then it circles Photos, and the photo is in the email."></p>
 
@@ -14,13 +21,13 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 
 <img src=".github/readme/h-what-it-does.svg" height="64" alt="What it does">
 
-<img src=".github/readme/d-point.svg" width="28" align="top" alt="">&nbsp; **Shows you how.** *"How do I change my wallpaper?"*, *"help me print this"*, *"the words are too small."* Lite highlights each thing to click and tells you what to do, out loud if you like. You do it yourself, so next time you know how.
+<img src=".github/readme/d-bolt.svg" width="28" align="top" alt="">&nbsp; **Does it for you.** *"Go to the desktop"*, *"open Notepad"*, *"make a folder called Recipes"*, *"turn it up."* Say it as an order and it's done.
 
 <img src=".github/readme/d-heart.svg" width="28" align="top" alt="">&nbsp; **Helps when a step goes wrong.** Every step has buttons for *I don't see it*, *Go back* and *That's not right*, so you're never left guessing.
 
 <img src=".github/readme/d-eye.svg" width="28" align="top" alt="">&nbsp; **Finds things.** *"Where's the Wi-Fi?"* highlights it on your screen. *"Find my resume"* opens File Explorer with it there.
 
-<img src=".github/readme/d-bolt.svg" width="28" align="top" alt="">&nbsp; **Does it for you.** *"Show me the desktop"*, *"open my downloads"*, *"switch to Chrome."* Say it as an order and it's done.
+<img src=".github/readme/d-point.svg" width="28" align="top" alt="">&nbsp; **Shows you how.** *"How do I change my wallpaper?"*, *"help me print this"*, *"the words are too small."* Lite highlights each thing to click and tells you what to do, out loud if you like. You do it yourself, so next time you know how.
 
 <img src=".github/readme/d-pencil.svg" width="28" align="top" alt="">&nbsp; **Writes for you.** *"Write a thank-you note to my neighbor."* It lands where your cursor is. You read it, and you send it.
 
@@ -42,7 +49,7 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 
 <img src=".github/readme/h-by-the-numbers.svg" height="64" alt="By the numbers">
 
-| **$0**<br><sub>to use, no card needed</sub> | **3 minutes**<br><sub>to set up, about</sub> | **1,283**<br><sub>tests</sub> | **Esc**<br><sub>stops it, any time</sub> |
+| **$0**<br><sub>to use, no card needed</sub> | **3 minutes**<br><sub>to set up, about</sub> | **1,372**<br><sub>tests</sub> | **Esc**<br><sub>stops it, any time</sub> |
 |:---:|:---:|:---:|:---:|
 
 <a name="quickstart"></a>
@@ -52,7 +59,7 @@ Ask how to do something on your computer, in your own words. Lite highlights wha
 You need a computer with Windows 10 or 11, an internet connection, and a free Google account (Lite uses it to get its free AI key; setup shows you how, step by step).
 
 1. Go to the [Lite download page](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/releases/latest) and
-   click **AlwaysOnAgent-Lite-Setup-1.2.0.exe** (under "Assets") to download it.
+   click **AlwaysOnAgent-Lite-Setup-1.3.0.exe** (under "Assets") to download it.
 2. Open the file you downloaded (it's in your **Downloads** folder).
 3. **Windows shows a blue box: "Windows protected your PC."** This is normal for free apps that haven't paid
    Microsoft for a signature. Click **More info**:
@@ -83,7 +90,7 @@ The chat, memory, notes, reminders and phone parts are made to run here too. The
 
 1. Go to the [Lite download page](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/releases/latest) and
    click **Source code (zip)** (under "Assets"). Your Mac unzips it into your **Downloads** folder as a folder called
-   `AlwaysOnAgent-Lite-1.2.0`. Move that folder somewhere you'll keep it, such as your **Documents** folder.
+   `AlwaysOnAgent-Lite-1.3.0`. Move that folder somewhere you'll keep it, such as your **Documents** folder.
 2. Lite needs **Python 3.10 or newer** (Python is the free programming language Lite is written in). If you're not
    sure you have it, go to [python.org/downloads](https://www.python.org/downloads/), click the yellow
    **Download Python** button, open the downloaded file, and click **Continue** until it's installed.
@@ -105,9 +112,9 @@ open while you use Lite: closing it closes Lite.
 
 1. Go to the [Lite download page](https://github.com/TheVibeCheckProject/AlwaysOnAgent-Lite/releases/latest),
    download **Source code (zip)**, and unzip it into your home folder (right-click the file > **Extract Here**).
-2. Open the unzipped `AlwaysOnAgent-Lite-1.2.0` folder in your Files app, right-click an empty space in the folder,
+2. Open the unzipped `AlwaysOnAgent-Lite-1.3.0` folder in your Files app, right-click an empty space in the folder,
    and choose **Open in Terminal**. (A terminal is a window where you type commands. If you don't see that option,
-   press **Ctrl + Alt + T** and type `cd ~/AlwaysOnAgent-Lite-1.2.0`, then press Enter.)
+   press **Ctrl + Alt + T** and type `cd ~/AlwaysOnAgent-Lite-1.3.0`, then press Enter.)
 3. Type this and press **Enter**:
 
    ```
@@ -172,6 +179,14 @@ like.
 - **Tell it, and it goes there (Windows).** Same shortcut: *show me the desktop*, *bring my windows back*, *open my
   downloads*, *show me the Bluetooth settings*, *switch to Chrome*. Say it as an order and Lite does it; ask *how do I
   see my desktop?* and it shows you how instead.
+- **Say it your own way.** You don't need the right words: *make it hush* mutes the sound, and *tuck this window away* puts it
+  on the taskbar. When the words alone don't settle it, the AI works out which of the things Lite can do you mean. Anything
+  Lite can't do itself, it shows you how to do.
+- **Small things, done when you say so (Windows).** *Make a folder called Taxes in my documents*, *copy*, *paste*, *undo*,
+  *print this*, *scroll down*, *make this page bigger*, *new tab*, *turn it down*, *mute*, *take a screenshot*. A folder you
+  already have is never touched, and printing stops at the print window, where the last click is yours.
+- **Reminders and lists from anywhere (Windows).** *Remind me to call the dentist tomorrow at 10*, *add cat food to my list*.
+  And quick questions: *how many cups in a quart?* Anything that changes, like the weather, is looked up on the web instead.
 - **Finds your files (Windows).** Same shortcut: *find any mp4 files*, *find my resume*, *find the biggest videos on my
   computer*, *look in my downloads for the tax pdf*. File Explorer opens with them, newest first. Windows does the
   searching, on your computer.
@@ -234,7 +249,8 @@ folder called `.alwayson_lite` in your home folder). Smarter memory with Ollama 
 **Goes to the AI you set up (Google or Groq):** each message you send, the recent conversation, the memories that
 match it, and whatever Lite reads to answer you: email and calendar snippets, documents, web search results. For
 "Where is…?", the list of what's on screen goes too, and a screenshot only when the list doesn't have the answer
-and you have a Google key. In a "How do I…?" lesson the list goes again whenever Lite needs to work out the next step. Email addresses and long
+and you have a Google key. What you type in the bar goes to
+the AI when the words alone don't say what you mean, with the sort of window you're in ("a web browser"), never its title. In a "How do I…?" lesson the list goes again whenever Lite needs to work out the next step. Email addresses and long
 numbers are covered up first, and most words outside the window in front are left out. For "What's this?", a picture of
 the spot around your mouse goes to Google when the thing there has no name. In a lesson Lite notices that you clicked
 or typed, but never which keys you pressed (except Esc, to stop).

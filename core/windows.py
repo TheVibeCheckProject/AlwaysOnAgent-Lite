@@ -80,6 +80,20 @@ def app_name(w: Window) -> str:
     return " ".join(p.upper() if len(p) < 4 else p.capitalize() for p in w.process.split())
 
 
+_SORTS = {"chrome": "a web browser", "msedge": "a web browser", "firefox": "a web browser", "brave": "a web browser", "opera": "a web browser",
+          "explorer": "File Explorer", "notepad": "Notepad", "winword": "Word", "excel": "Excel", "powerpnt": "PowerPoint",
+          "outlook": "an email program", "olk": "an email program", "thunderbird": "an email program", "acrobat": "a PDF reader"}
+
+
+def sort_of_front() -> str:
+    """What sort of window they were in when they asked, never its title. "" when it's nothing Lite has a word for."""
+    try:
+        w = next((w for w in open_now() if not ctypes.windll.user32.IsIconic(w.hwnd)), None)
+        return _SORTS.get(w.process, "") if w else "none: they're looking at the desktop"
+    except Exception:
+        return ""
+
+
 def close(hwnd: int) -> None:
     from ctypes import wintypes
     ctypes.windll.user32.PostMessageW(wintypes.HWND(hwnd), 0x0010, 0, 0)     # WM_CLOSE: what the X sends

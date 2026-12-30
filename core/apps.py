@@ -73,8 +73,8 @@ def warm_up() -> None:
 
 
 def _norm(text: str) -> str:
-    text = re.sub(r"[^a-z0-9+#]+", " ", (text or "").lower()).strip()
-    text = re.sub(r"^(?:the|my)\s+", "", text)
+    text = re.sub(r"[^a-z0-9+#]+", " ", re.sub(r"\.(?:exe|lnk)$", "", (text or "").strip().lower())).strip()
+    text = re.sub(r"^(?:up\s+)?(?:(?:the|my|a|an|some|another|new|this|that)\s+)*", "", text)     # "a notepad", "up my notepad"
     return re.sub(r"\s+(?:app|application|program)$", "", text).strip()
 
 

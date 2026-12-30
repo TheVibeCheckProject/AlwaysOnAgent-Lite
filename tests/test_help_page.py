@@ -56,7 +56,7 @@ def test_the_mouse_picks_out_an_example_and_then_it_rests():
     at[0] = ((l + r) // 2, (t + b) // 2)
     assert not p.still(3.1)
     p.render(3.2)
-    assert p.boxes[p.at][1] == "Show me my desktop" and p.still(5.0)
+    assert p.boxes[p.at][1] == "Go to the desktop" and p.still(5.0)
 
 
 def test_the_arrow_keys_reach_everything():

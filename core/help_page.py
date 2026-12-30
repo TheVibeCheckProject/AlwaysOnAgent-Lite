@@ -25,7 +25,7 @@ logger = logging.getLogger("Help")
 
 GROUPS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("Find things", ("Where's the clock?", "Find my resume", "Find the biggest videos on my computer")),
-    ("Do things for you", ("Open the calculator", "Show me my desktop", "Open my downloads")),
+    ("Do things for you", ("Open the calculator", "Go to the desktop", "Make a folder called Recipes")),
     ("Show you how", ("How do I change my wallpaper?", "How do I print this?", "How do I make the text bigger?")),
     ("Write for you", ("Write a thank you email to my boss", "Write a 200 word story", "Type my name and address")),
 )

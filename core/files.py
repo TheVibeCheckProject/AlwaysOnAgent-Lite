@@ -60,7 +60,7 @@ _WHERE_FIRST = re.compile(rf"^(?:search|look|check|go)(?:\s+{_IN})?\s+(?:{_COMPU
                           r"(?P<what>\S.*)$")
 _ON_SCREEN = re.compile(r"\b(?:on|in|from)\s+(?:(?:my|the|this)\s+)?(?:screen|page|web\s?page|website|web\s?site|site|tab|"
                         r"window|browser|internet|web|google|youtube|amazon)\b|"
-                        r"\b(?:button|icon|tab|menu|link|box|bar|field|page|window|option|options|settings?|column|"
+                        r"\b(?:button|icon|symbol|logo|sign|tab|menu|link|box|bar|field|page|window|option|options|settings?|column|"
                         r"section|checkbox|toolbar|cursor|heading|version)$")
 _CALLED = re.compile(r"^(?P<of>.*?)\b(?:called|named|titled|(?:with|that\s+(?:has|have|says?))\s+"
                      r"(?:the\s+(?:name|words?)\s+)?(?P<w>\S.*?)\s+in\s+(?:the|its|their)\s+names?$)\s*(?P<name>.*)$")

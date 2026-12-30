@@ -66,11 +66,31 @@ def make_icon() -> Path:
     return icon
 
 
+def numbers(ver: str) -> str:
+    """"1.2.0-test1" -> "1.2.0.0": Windows wants four numbers."""
+    return ".".join((re.findall(r"\d+", ver.split("-")[0]) + ["0"] * 4)[:4])
+
+
+def version_file(ver: str) -> Path:
+    """What Windows shows under the program's Properties > Details."""
+    four = numbers(ver)
+    words = {"CompanyName": "The Vibe Check Project", "FileDescription": "AlwaysOnAgent Lite", "FileVersion": ver,
+             "InternalName": NAME, "LegalCopyright": "The Vibe Check Project. MIT License.",
+             "OriginalFilename": f"{NAME}.exe", "ProductName": "AlwaysOnAgent Lite", "ProductVersion": ver}
+    pairs = ", ".join(f"StringStruct({k!r}, {v!r})" for k, v in words.items())
+    to = STAGE / "version.txt"
+    to.write_text(f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers=({four.replace('.', ', ')}), prodvers=({four.replace('.', ', ')})),
+  kids=[StringFileInfo([StringTable('040904B0', [{pairs}])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+""", encoding="utf-8")
+    return to
+
+
 def build_app(static_dir: Path, icon: Path) -> Path:
     print("Building the app with PyInstaller...")
     cmd = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--windowed",
-        "--name", NAME, "--icon", str(icon),
+        "--name", NAME, "--icon", str(icon), "--version-file", str(version_file(version())),
         "--distpath", str(DIST), "--workpath", str(BUILD / "pyinstaller"), "--specpath", str(BUILD),
         "--add-data", f"{static_dir}{os.pathsep}static",
         "--add-data", f"{BASE_DIR / 'core' / 'starters'}{os.pathsep}core/starters",       # the lessons Lite comes with
@@ -87,6 +107,8 @@ def build_app(static_dir: Path, icon: Path) -> Path:
     subprocess.check_call(cmd, cwd=BASE_DIR)
     app_dir = DIST / NAME
     trim_google(app_dir)
+    from scripts.open_source_parts import write
+    print(f"Open source parts listed: {write(app_dir / 'OPEN-SOURCE-PARTS.txt')}")
     return app_dir
 
 
@@ -123,7 +145,7 @@ def build_installer(app_dir: Path, icon: Path, ver: str) -> Path | None:
     print("Building the installer with Inno Setup...")
     subprocess.check_call([
         iscc, "/Q",
-        f"/DMyAppVersion={ver}", f"/DSourceDir={app_dir}", f"/DIconFile={icon}", f"/DOutputDir={DIST}",
+        f"/DMyAppVersion={ver}", f"/DMyAppNumbers={numbers(ver)}", f"/DSourceDir={app_dir}", f"/DIconFile={icon}", f"/DOutputDir={DIST}",
         str(BASE_DIR / "installer" / "AlwaysOnAgentLite.iss"),
     ])
     return DIST / f"{NAME}-Setup-{ver}.exe"

@@ -11,9 +11,9 @@ import re
 import sys
 import threading
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
-from core import apps, details, doer, explain, files, places, point_me, report, screen_read, semantic, writing
+from core import apps, doer, explain, files, places, point_me, report, screen_read, understand, windows
 from core.config import CONFIG_DIR, editing_config, load_config
 from core.help_page import Help, wanted as wants_help
 from core.hotkey import SPARE, GlobalHotkey
@@ -24,11 +24,13 @@ from core.note_buttons import NoteButtons
 from core.overlay import Overlay
 from core.plane_button import PlaneButton
 from core.starter_lessons import Starters
-from core.teach import Teacher, lesson_goal, lesson_hoped_for
+from core.teach import Teacher
 from core.tour import Tour, _user32, keys_said, take_front, theirs_in_front
 from core.voice import VOICE
 
 logger = logging.getLogger("PointMeUI")
+SAID_S, READ_A_S = 2.5, 14.0                                   # a note that only says it's done: up this long, and more for more letters
+NEEDS_AI = {"write", "click", "type_in", "find", "search"}    # steps that ask the AI on the way
 
 
 def _agreed() -> bool:
@@ -47,53 +49,12 @@ def _setting(name: str, value) -> None:
         cfg["point_me"] = {**(cfg.get("point_me") or {}), name: value}
 
 
-def _resolve_steps(text: str, llm) -> Optional[List[Dict[str, str]]]:
-    """The step or short chain asked for: the words first, the AI fallback (core/semantic.py) for what they don't
-    settle. None when it's a "where is", not an action."""
-    def by_ai(part: str) -> Optional[Dict[str, str]]:
-        action = writing.not_word_for_word(part, semantic.parse_action(part, llm))
-        # A lesson takes all of the ask, or it isn't one
-        return action if action is None or action["kind"] != "lesson" or part == text.strip().rstrip(".!?").strip() else None
-    return doer.parse_steps(text, resolve_part=by_ai)
-
-
-def what_to_do(text: str) -> Tuple[str, Optional[str]]:
-    """(what to go on with, the lesson to give or None). "Help me print this" is a lesson; "help me open my downloads"
-    is something Lite can just do, so that's what it goes on with."""
-    goal = lesson_goal(text)
-    if goal or explain.about_this(text) or doer.parse_steps(text) is not None:
-        return text, goal
-    hoped = lesson_hoped_for(text)
-    if hoped is None:
-        return text, None
-    want, gone_wrong = hoped
-    if not gone_wrong:
-        steps = doer.parse_steps(want) or []
-        # "help me type a capital letter" is about how, unless it's their own details
-        by_hand = re.match(r"(?i)(?:type|press|click|enter|search)\b", want) and not any(
-            details.named(s.get("text", "")) for s in steps)
-        if steps and not by_hand:
-            return want, None
-    return text, want
-
-
 # "Tell the maker", "report a problem", "send feedback": the report opens (core/report.py)
 _TELL = re.compile(r"(?i)^(?:(?:please|can i|how do i|i want to|i'd like to|i need to|let me)\s+)*(?:"
                    r"(?:tell|message|contact|email|write(?:\s+to)?|talk\s+to)\s+(?:the|your|lite'?s?)\s+(?:maker|developer|creator|owner)s?|"
                    r"(?:report|send)\s+(?:a\s+|an\s+|some\s+)?(?:problem|bug|issue|mistake|feedback)(?:\s+(?:with|about|to|in)\s+"
                    r"(?:lite|the\s+maker|this\s+app|you))?|give\s+(?:you\s+)?feedback|(?:lite|this\s+app)\s+(?:is\s*n'?t\s+working|"
                    r"does\s*n'?t\s+work|is\s+broken)(?:\s+right)?)\s*[.!?]*$")
-
-
-def starter_for(text: str, starters: Starters, lessons: Lessons) -> Optional[Dict]:
-    """The lesson Lite came with for this question, or None. Not for something Lite can simply do ("open Notepad"), nor
-    when they have their own way of doing it from last time."""
-    goal = lesson_goal(text)
-    if not goal and (explain.about_this(text) or doer.parse_steps(text) is not None):
-        return None
-    starter = starters.find(goal or text)
-    own = starter and lessons.find(what_to_do(text)[1] or starter["goal"])
-    return None if own else starter
 
 
 def _mouse_now() -> Optional[Tuple[int, int]]:
@@ -266,8 +227,9 @@ class PointMeUI:
     def _ask(self, text: str, plane_xy: Tuple[int, int]) -> None:
         cfg = load_config()
         llm = LiteLLM(gemini_key=cfg.get("gemini_api_key", ""), groq_key=cfg.get("groq_api_key", ""))
-        starter = starter_for(places.tidy(text), self.starters, self.lessons)       # these work with no AI key too
-        if starter is None and not llm.has_any_key():
+        meant = understand.understand(text, llm, self.starters, self.lessons, windows.sort_of_front())      # an order, a question, or "where is"?
+        logger.info("%r is taken as %s (%s)", text, list(meant), meant.by)
+        if not llm.has_any_key() and not (meant.starter or meant.want == "answer" or meant.want == "do" and not NEEDS_AI & {s["kind"] for s in meant.steps}):
             return self.bar.status("Add your free AI key in Lite's Settings first.", "bad")
         try:
             snap = self._snap.result(timeout=20) if self._snap else screen_read.snapshot()
@@ -275,26 +237,20 @@ class PointMeUI:
             logger.warning("Reading the screen failed: %s", e)
             return self.bar.status("I couldn't read your screen. Try again.", "bad")
         text = places.tidy(text)                                    # "how do ii see teh desktop"
-        if starter is not None:
-            return self._teach(starter["goal"], snap, llm, plane_xy, starter)
-        # "How do I change my wallpaper?": the plane shows them each click, and they do it
-        text, goal = what_to_do(text)
-        if goal:
-            return self._teach(goal, snap, llm, plane_xy)
-        if explain.about_this(text):
+        if meant.want == "teach":                                   # the plane shows them each click, and they do it
+            return self._teach(meant.goal if meant.starter is None else meant.starter["goal"], snap, llm, plane_xy, meant.starter)
+        if meant.want == "explain":
             return self._explain(text, snap, llm, plane_xy)
-        # An action ("go to Amazon", or up to three: "go to Amazon and search for headphones") is done on the spot,
-        # reading the screen again between steps
-        steps = _resolve_steps(text, llm)
-        if steps and steps[0]["kind"] == "lesson":
-            return self._teach(steps[0]["goal"], snap, llm, plane_xy)
-        if steps is not None:
+        if meant.want == "answer":                                  # "how many cups in a quart?"
+            self.bar.launch()
+            return self.teacher.show(None, meant.text, plane_xy)
+        if meant.want == "do":                                      # up to three steps, reading the screen between them
             # The bar's plane lifts off inside run(), once any question in the bar ("Notepad or Sticky Notes?") is
             # answered: lifting off now would hide the question
-            message, ok = doer.run(steps, snap, llm, self.overlay, self.bar, plane_xy,
+            message, ok = doer.run(meant.steps, snap, llm, self.overlay, self.bar, plane_xy,
                                    read_screen=lambda: screen_read.snapshot(True))
-            logger.info("Do %r: %s", steps, message)
-            return self.bar.status(message, "" if ok else "bad")
+            logger.info("Do %r: %s", meant.steps, message)
+            return self._say(meant.steps, message, ok, plane_xy)
         # "find the wedding speech": may be a file. When a quick look doesn't see it here, they choose, rather than wait
         # half a minute for the AI to study a picture of the screen
         wanted, result = files.maybe(text), None
@@ -318,6 +274,14 @@ class PointMeUI:
             self.overlay.play(plane_xy, result["rects"])            # ...and the real one tours each, in order
         else:
             self.bar.status(result["message"], "bad")
+
+    def _say(self, steps, message: str, ok: bool, plane_xy: Tuple[int, int]) -> None:
+        """How it went. The bar is gone once Lite has touched the screen, and what was said in it then was never seen
+        (2026-12-30: "remind me ..." seemed to do nothing), so it's a note instead: when it didn't work, and when nothing
+        on the screen shows that it did."""
+        self.bar.status(message, "" if ok else "bad")
+        if doer.handed_back() and (not ok or message.endswith(doer.PICK_ONE) or not all(map(doer.shows_itself, steps))):
+            self.teacher.show(None, message, plane_xy, SAID_S + len(message) / READ_A_S)
 
     def _teach(self, goal: str, snap: screen_read.Snapshot, llm, plane_xy: Tuple[int, int], starter=None) -> None:
         how = self.teacher.run(goal, snap, llm, plane_xy, self.bar, starter=starter)

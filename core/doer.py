@@ -27,7 +27,7 @@ from urllib.parse import quote_plus
 import psutil
 import uiautomation as auto
 
-from core import apps, clipboard, details, files, places, point_me, windows, writing
+from core import apps, clipboard, commands, details, files, folders, places, point_me, remind, windows, writing
 from core import profile_questions, screen_read
 from core.config import editing_config, load_config
 from core.llm import LLMUnavailable
@@ -87,15 +87,15 @@ KEYS: Dict[str, str] = {
     "escape": "{Esc}", "esc": "{Esc}",
     "tab": "{Tab}",
     "space": "{Space}", "spacebar": "{Space}",
-    "backspace": "{Backspace}",
+    "backspace": "{Back}",
     "delete": "{Delete}", "del": "{Delete}",
     "up": "{Up}", "up arrow": "{Up}",
     "down": "{Down}", "down arrow": "{Down}",
     "left": "{Left}", "left arrow": "{Left}",
     "right": "{Right}", "right arrow": "{Right}",
     "home": "{Home}", "end": "{End}",
-    "page up": "{PgUp}", "pageup": "{PgUp}", "pgup": "{PgUp}",
-    "page down": "{PgDn}", "pagedown": "{PgDn}", "pgdn": "{PgDn}",
+    "page up": "{PageUp}", "pageup": "{PageUp}", "pgup": "{PageUp}",
+    "page down": "{PageDown}", "pagedown": "{PageDown}", "pgdn": "{PageDown}",
 }
 
 # A browser is its process, NOT its window class: every Electron app (Antigravity,
@@ -131,7 +131,7 @@ RISKY_CLICK = re.compile(
     r"confirm order|sign up|create account|register|unsubscribe|transfer|donate|book now|reserve|enter now|"
     r"enter giveaway|apply now)\b", re.I)
 # How long the screen gets to settle after a step before it's read again for the next one
-SETTLE_S = {"goto": 3.0, "search": 2.0, "open": 1.5, "show_app": 1.0, "place": 1.5, "files": 2.0, "note": 1.0}
+SETTLE_S = {"goto": 3.0, "search": 2.0, "open": 1.5, "show_app": 1.0, "place": 1.5, "make_folder": 1.5, "files": 2.0, "note": 1.0}
 SETTLE_DEFAULT_S = 0.8
 
 
@@ -174,6 +174,21 @@ def _hand_back(bar) -> None:
     if bar is not None and hasattr(bar, "launch"):
         bar.launch()
     _wait_for_focus_back()
+
+
+def handed_back() -> bool:
+    """Whether the bar went away during the last run, taking anything it says with it."""
+    return _handed_back
+
+
+_SEEN = {"place", "open", "goto", "lookup", "show_app", "close", "files", "click", "type", "type_in", "press", "search", "write", "find"}
+_SEEN_COMMANDS = {"paste", "select all", "redo", "find on page", "scroll down", "scroll up", "top", "bottom", "zoom in", "zoom out",
+                  "zoom normal", "refresh", "new tab", "reopen tab", "next tab", "back", "forward", "maximize", "play pause", "next song"}
+
+
+def shows_itself(step: Dict[str, str]) -> bool:
+    """Whether anyone can see that it happened. A reminder, a copy or a checked form has to be told."""
+    return step["kind"] in _SEEN or step["kind"] == "command" and step["command"] in _SEEN_COMMANDS
 
 
 def _wait_for_focus_back(seconds: float = 2.0) -> None:
@@ -492,6 +507,10 @@ def parse_action(text: str) -> Optional[Dict[str, str]]:
     t = (text or "").strip().rstrip(".!?").strip()
     if not t:
         return None
+    # "scroll down", "make a folder called Recipes": only when every word of it is accounted for
+    small = commands.parse(t.lower()) or folders.parse(t) or remind.parse(t)
+    if small is not None:
+        return small
     # "show me the desktop", "open my downloads", "switch to Chrome": before websites, which "go to" means otherwise
     # "find any mp4 files": before the page's search box, which "search for" means otherwise
     known = places.parse(t, bare=False) or _parse_files(t) or _parse_show_app(t)
@@ -510,7 +529,7 @@ def parse_action(text: str) -> Optional[Dict[str, str]]:
         if target:
             # "go to" is a website; "open" can be an app ("open Notepad"), unless it's plainly an address
             web = m.group(1).lower().startswith("go") or target.lower().startswith(("http://", "https://")) \
-                or ("." in target and " " not in target)
+                or ("." in target and " " not in target and not target.lower().endswith((".exe", ".lnk", ".msc")))
             return {"kind": "goto" if web else "open", "target": target}
     note = _parse_note(t) or _parse_typing(t)
     if note is not None:
@@ -698,6 +717,8 @@ def _resolve_url(target: str) -> Tuple[Optional[str], str]:
     bank" opens whoever's site that is.)"""
     t = target.strip()
     low = t.lower()
+    if re.fullmatch(r"[\w\- ]+\.(?:exe|lnk|msc)", low):       # "start notepad.exe" is a program, not a site
+        return None, t
     if low.startswith(("http://", "https://")):
         return t, t
     if "." in t and " " not in t:
@@ -859,9 +880,9 @@ def _move_and_click(overlay, plane_xy: Tuple[int, int], rect: Rect, wait_s: floa
     return cx, cy
 
 
-def _do_goto(target: str, overlay, bar, plane_xy: Tuple[int, int]) -> str:
-    url, label = _resolve_url(target)
-    went = f"Went to {label}" if url else f"Looked up {label}. {PICK_ONE}"
+def _do_goto(target: str, overlay, bar, plane_xy: Tuple[int, int], look_up: bool = False) -> str:
+    url, label = (None, target) if look_up else _resolve_url(target)
+    went = f"Went to {label}" if url else f"Looked up {label}" if look_up else f"Looked up {label}. {PICK_ONE}"
     browser = _find_browser()
     if browser is not None:
         try:
@@ -1787,6 +1808,14 @@ def _do_one(action: Dict[str, str], snap, llm, overlay, bar, plane_xy: Tuple[int
         return _point_at(action["what"], snap, llm, overlay, plane_xy)
     if kind == "place":
         return _do_place(action, snap, overlay, bar, plane_xy)
+    if kind == "command":
+        return commands.run(action["command"], _front_window(), CONSOLE_PROCESSES)
+    if kind in ("reminder", "todo"):
+        return remind.do(action)
+    if kind == "lookup":
+        return _do_goto(action["text"], overlay, bar, plane_xy, look_up=True)
+    if kind == "make_folder":
+        return folders.make(action, _front_window())[0]
     if kind == "files":
         return files.go(action) or "I couldn't open File Explorer to look for that. Try again."
     if kind == "show_app":

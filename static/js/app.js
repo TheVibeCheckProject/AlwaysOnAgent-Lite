@@ -280,7 +280,7 @@ function initSkywritingLogo() {
   const planeWingRight = document.getElementById("planeWingRight");
   const logoScene = document.getElementById("logoScene");
 
-  if (!fullFlightPath || !maskStroke || typeof gsap === "undefined") {
+  if (!fullFlightPath || !maskStroke || typeof motion === "undefined") {
     splashAnimationDone = true;
     return;
   }
@@ -331,32 +331,33 @@ function initSkywritingLogo() {
     lastDustY = y;
 
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    const rx = x + gsap.utils.random(-6, 6);
-    const ry = y + gsap.utils.random(-6, 6);
+    const rx = x + motion.between(-6, 6);
+    const ry = y + motion.between(-6, 6);
     g.setAttribute("transform", `translate(${rx} ${ry})`);
 
-    const color = gsap.utils.random(DUST_COLOURS);
+    const color = motion.oneOf(DUST_COLOURS);
     const node = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     node.setAttribute("cx", "0");
     node.setAttribute("cy", "0");
-    node.setAttribute("r", gsap.utils.random(1.2, 2.2).toFixed(1));
+    node.setAttribute("r", motion.between(1.2, 2.2).toFixed(1));
     node.setAttribute("fill", color);
     node.style.filter = `drop-shadow(0 0 3px ${color})`;
     g.appendChild(node);
     stardustLayer.appendChild(g);
 
-    gsap.fromTo(node,
-      { scale: 0, opacity: 0.95 },
-      {
-        scale: 1,
-        opacity: 0,
-        x: gsap.utils.random(-8, 8),
-        y: gsap.utils.random(-2, 12),
-        duration: 0.38,
-        ease: "power2.out",
-        onComplete: () => g.remove()
-      }
-    );
+    drift(g, node, 0.95, motion.between(-8, 8), motion.between(-2, 12), 0.38);
+  }
+
+  // A speck of dust growing as it floats off and fades
+  function drift(g, node, bright, toX, toY, duration) {
+    motion.play({
+      duration,
+      update: (k) => {
+        node.setAttribute("transform", `translate(${toX * k} ${toY * k}) scale(${k})`);
+        node.style.opacity = motion.mix(bright, 0, k);
+      },
+      done: () => g.remove(),
+    });
   }
 
   function popTipSparkles(x, y) {
@@ -365,33 +366,22 @@ function initSkywritingLogo() {
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("transform", `translate(${x} ${y})`);
 
-      const color = gsap.utils.random(["#FFD700", "#FFAA00", "#FF007F", "#00F0FF", "#FFFFFF"]);
+      const color = motion.oneOf(["#FFD700", "#FFAA00", "#FF007F", "#00F0FF", "#FFFFFF"]);
       const node = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       node.setAttribute("cx", "0");
       node.setAttribute("cy", "0");
-      node.setAttribute("r", gsap.utils.random(1.4, 2.6).toFixed(1));
+      node.setAttribute("r", motion.between(1.4, 2.6).toFixed(1));
       node.setAttribute("fill", color);
       node.style.filter = `drop-shadow(0 0 4px ${color})`;
       g.appendChild(node);
       stardustLayer.appendChild(g);
 
-      const angle = (i / 20) * Math.PI * 2 + gsap.utils.random(-0.15, 0.15);
-      const dist = gsap.utils.random(14, 38);
+      const angle = (i / 20) * Math.PI * 2 + motion.between(-0.15, 0.15);
+      const dist = motion.between(14, 38);
       const tx = Math.cos(angle) * dist;
       const ty = Math.sin(angle) * dist - 3;
 
-      gsap.fromTo(node,
-        { scale: 0, opacity: 1 },
-        {
-          scale: 1,
-          x: tx,
-          y: ty,
-          opacity: 0,
-          duration: gsap.utils.random(0.40, 0.65),
-          ease: "power2.out",
-          onComplete: () => g.remove()
-        }
-      );
+      drift(g, node, 1, tx, ty, motion.between(0.40, 0.65));
     }
   }
 
@@ -414,10 +404,18 @@ function initSkywritingLogo() {
     letterG.appendChild(textNode);
     skyLettersGroup.appendChild(letterG);
 
-    gsap.fromTo(letterG, 
-      { opacity: 0, scale: 0.85, transformOrigin: "50% 50%" },
-      { opacity: 1.0, scale: 1.0, duration: 0.22, ease: "back.out(1.6)" }
-    );
+    // It grows from its own middle, where it stands
+    const place = letterG.getAttribute("transform");
+    const box = letterG.getBBox();
+    const [mx, my] = [box.x + box.width / 2, box.y + box.height / 2];
+    motion.play({
+      duration: 0.22,
+      ease: "back.out",
+      update: (k) => {
+        letterG.setAttribute("transform", `${place} translate(${mx} ${my}) scale(${motion.mix(0.85, 1, k)}) translate(${-mx} ${-my})`);
+        letterG.style.opacity = Math.min(1, k);
+      },
+    });
   }
 
   const flight = { dist: 0 };
@@ -539,7 +537,7 @@ function initSkywritingLogo() {
   }
 
   // Pre-set initial states
-  gsap.set(logoScene, { opacity: 1 });
+  logoScene.style.opacity = 1;
   maskStroke.style.strokeDasharray = `${CHECK_LEN} ${CHECK_LEN}`;
   maskStroke.style.strokeDashoffset = `${CHECK_LEN}`;
   penTrail.style.strokeDasharray = `0 9999`;
@@ -548,24 +546,25 @@ function initSkywritingLogo() {
   const initB = fullFlightPath.getPointAtLength(6);
   smoothedHeading = Math.atan2(initB.y - initA.y, initB.x - initA.x) * 180 / Math.PI;
 
-  const tl = gsap.timeline();
-
   // Plane begins flight immediately upon splash appearing
-  tl.to(flight, {
-    dist: TOTAL_LEN,
+  motion.play({
+    delay: 0.2,
     duration: 5.2,
     ease: "power1.inOut",
-    onUpdate: updateFlight
-  }, 0.2);
+    update: (k) => {
+      flight.dist = TOTAL_LEN * k;
+      if (k > 0) updateFlight();
+    },
+  });
 
   // Checkmark complete + reveal ready state
-  tl.add(() => {
+  motion.play({ delay: 5.4, done: () => {
     maskStroke.style.strokeDashoffset = "0";
     penTrail.style.strokeDasharray = `0 9999`;
     paperPlane.style.opacity = "0";
     splashAnimationDone = true;
     window.dispatchEvent(new CustomEvent("splash_ready_to_exit"));
-  }, 5.4);
+  } });
 }
 
 // ---------------- WINDOWS ----------------

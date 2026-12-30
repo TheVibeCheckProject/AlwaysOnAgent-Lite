@@ -4,6 +4,7 @@
  "ask": [
   "make|new|create|add|start folder|folders"
  ],
+ "does": "make_folder",
  "also": "photos pictures files documents file new",
  "steps": [
   {

@@ -4,11 +4,11 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from core import apps, doer, files, places, point_me_ui, semantic
+from core import apps, doer, files, places, point_me_ui
 from core.apps import App
 from core.screen_read import Snapshot
 from core.teach import lesson_goal
-from test_doer import FakeLLM, fakes  # noqa: F401  (fakes is a fixture)
+from test_doer import fakes  # noqa: F401  (fakes is a fixture)
 from test_doer_apps import ChoosingBar
 
 
@@ -131,12 +131,11 @@ def test_it_opens_explorer(monkeypatch, tmp_path, fakes):  # noqa: F811
 
 
 def test_the_ai_can_only_ask_for_a_file_search():
-    def said(reply):
-        return semantic._gemini_action("i lost my tax pdf", FakeLLM(reply))
-    assert said('{"kind": "files", "what": "tax pdf", "in": ""}') == _files("pdf", "tax")
-    assert said('{"kind": "files", "what": "pdfs", "in": "C:\\\\Windows"}') == _files("pdf")
-    assert said('{"kind": "files", "what": "", "in": "downloads"}') is None
-    assert said('{"kind": "files"}') is None
+    from core.understand import checked
+    assert checked({"kind": "files", "what": "tax pdf", "in": ""}) == _files("pdf", "tax")
+    assert checked({"kind": "files", "what": "pdfs", "in": "C:\\Windows"}) == _files("pdf")
+    assert checked({"kind": "files", "what": "", "in": "downloads"}) is None
+    assert checked({"kind": "files"}) is None
 
 
 @pytest.mark.parametrize("message, pick, asked, ran, looks", [

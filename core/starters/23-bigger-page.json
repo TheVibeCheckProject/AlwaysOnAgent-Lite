@@ -4,6 +4,7 @@
  "ask": [
   "bigger|larger|enlarge|increase|small|tiny website|webpage|site|page|websites|web"
  ],
+ "does": "command",
  "also": "text words letters font writing web internet page site website size",
  "steps": [
   {

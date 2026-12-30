@@ -4,6 +4,7 @@
  "ask": [
   "print"
  ],
+ "does": "command",
  "also": "page pages document letter email picture photo out copy paper one it recipe",
  "steps": [
   {

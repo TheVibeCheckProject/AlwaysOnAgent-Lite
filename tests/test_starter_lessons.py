@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from core import places, point_me_ui, teach
+from core import point_me_ui, teach
 from core.llm import LLMUnavailable
 from core.my_lessons import Lessons, target
-from core.point_me_ui import starter_for
+from core.understand import understand
 from core.screen_read import Item, Snapshot
 from core.starter_lessons import Starters, whole
 from core.teach import SAY_MAX, Teacher
@@ -43,7 +43,6 @@ ASKED = {'make the words bigger': ['The text is too small',
  'get the sound back': ["I can't hear anything",
                         "there's no sound",
                         "my sound isn't working",
-                        'turn up the volume',
                         'how do I turn up the volume',
                         'no sound',
                         'the volume is too low'],
@@ -79,7 +78,6 @@ ASKED = {'make the words bigger': ['The text is too small',
                                   'remove an app',
                                   "how do I delete an app I don't use"],
  "print what's on the screen": ['Help me print this',
-                                'print this',
                                 'how do I print a page?',
                                 'I want to print this letter',
                                 'print my email'],
@@ -88,17 +86,13 @@ ASKED = {'make the words bigger': ['The text is too small',
                         'turn this page into a pdf',
                         'print to pdf'],
  'take a picture of the screen': ['How do I take a screenshot?',
-                                  'take a picture of my screen',
-                                  'how do I print screen',
-                                  'screenshot'],
+                                  'how do I print screen'],
  'find something I downloaded': ['Where did my download go?',
                                  'how do I find my downloaded files',
                                  "I can't find what I downloaded",
                                  'where do my downloads go'],
- 'make a new folder': ['Make a folder for my photos',
-                       'how do I make a new folder',
-                       'create a folder',
-                       'add a folder'],
+ 'make a new folder': [
+                       'how do I make a new folder'],
  'rename a file': ['Change the name of this file',
                    'how do I rename a photo',
                    'rename this',
@@ -123,7 +117,6 @@ ASKED = {'make the words bigger': ['The text is too small',
                                                 'how do I add a program to the taskbar',
                                                 'put this app on the taskbar'],
  'make a web page bigger': ['This website is too small',
-                            'make the page bigger',
                             'the words on this website are too small',
                             'how do I make a web page larger'],
  'get back a tab I closed': ['I closed my page',
@@ -175,7 +168,7 @@ NOT_THESE = ['I have a virus', 'do I have a virus', 'read this text to me', 'rea
 
 
 def asked(text, lessons):
-    return starter_for(places.tidy(text), STARTERS, lessons)
+    return understand(text, None, STARTERS, lessons).starter
 
 
 @pytest.fixture
@@ -187,6 +180,19 @@ def none_kept(tmp_path):
 def test_everyday_ways_of_asking_find_the_lesson(goal, text, none_kept):
     found = asked(text, none_kept)
     assert found and found["goal"] == goal
+
+
+# Told to, Lite does it. The lesson is for whoever asks how
+TOLD = [("turn up the volume", "how do I turn up the volume"), ("print this", "how do I print this"), ("screenshot", "how do I take a screenshot"),
+        ("create a folder", "how do I create a folder"), ("Make a folder for my photos", "show me how to make a folder"),
+        ("make the page bigger", "help me make the page bigger")]
+
+
+@pytest.mark.parametrize("told, asks", TOLD)
+def test_told_is_done_and_asked_is_taught(told, asks, none_kept):
+    assert understand(told, None, STARTERS, none_kept).want == "do"
+    meant = understand(asks, None, STARTERS, none_kept)
+    assert meant.want == "teach" and meant.starter
 
 
 @pytest.mark.parametrize("text", NOT_THESE)

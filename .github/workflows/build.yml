@@ -1,0 +1,67 @@
+# Builds the Windows installer on GitHub's own computer, from the code in this project and nothing else, so anyone can see
+# where a download came from. Runs for every release tag, and on demand from the Actions tab.
+name: Build the installer
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["build-check"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install what Lite needs, and nothing more
+        run: python -m pip install -r requirements-dev.txt
+      - name: Tests
+        run: python -m pytest -q
+      - name: Get Inno Setup, if it isn't here already
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup --version 6.7.1 -y --no-progress }
+      - name: Build the app and the installer
+        run: python scripts/build_executable.py
+      - name: Start it, as someone new would have it
+        run: python scripts/check_build.py
+      - name: Install it over the last public version, check it, and take it off again
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $quiet = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=C:\LiteCheck"
+          gh release download -R TheVibeCheckProject/AlwaysOnAgent-Lite -p "AlwaysOnAgent-Lite-Setup-*.exe" -D last
+          $new = (Get-ChildItem dist/AlwaysOnAgent-Lite-Setup-*.exe).FullName
+          # Something of theirs, which has to be there afterwards
+          $theirs = "$HOME\.alwayson_lite"; New-Item -ItemType Directory -Force $theirs | Out-Null; Set-Content "$theirs\theirs.txt" "keep me"
+          foreach ($setup in (Get-ChildItem last/*.exe).FullName, $new) {
+            $p = Start-Process $setup -ArgumentList $quiet -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "$setup ended with $($p.ExitCode)" }
+            Get-Process AlwaysOnAgent-Lite -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          python scripts/check_build.py C:\LiteCheck
+          if ($LASTEXITCODE -ne 0) { throw "the installed app isn't right" }
+          $said = (Get-Content core/version.py | Select-String '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          $here = (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like "AlwaysOnAgent Lite*")
+          if (@($here).Count -ne 1 -or $here.DisplayVersion -ne $said) { throw "Windows lists $(@($here).Count) of them, version $($here.DisplayVersion)" }
+          $gone = Start-Process (Get-ChildItem C:\LiteCheck\unins*.exe).FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait -PassThru
+          Start-Sleep 5
+          if (Test-Path C:\LiteCheck\AlwaysOnAgent-Lite.exe) { throw "it's still there after uninstalling" }
+          if ((Get-Content "$theirs\theirs.txt") -ne "keep me") { throw "something of theirs is gone" }
+          "installed over the last version, checked, and uninstalled"
+      - name: The installer's fingerprint
+        shell: pwsh
+        run: Get-FileHash dist/*.exe -Algorithm SHA256 | Format-List Hash, Path
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/AlwaysOnAgent-Lite-Setup-*.exe
+          if-no-files-found: error

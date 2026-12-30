@@ -979,12 +979,12 @@ class Teacher:
         self.trouble(lesson.goal, f"step {lesson.steps}, \"{last}\"" if last else "the first step", said,
                      "Lite's own lesson" if lesson.ending else "one from last time" if lesson.before else "the AI")
 
-    def _note(self, lesson: Lesson, rect: Optional[Rect], say: str, which: Sequence[str] = ()) -> str:
+    def _note(self, lesson: Lesson, rect: Optional[Rect], say: str, which: Sequence[str] = (), seconds: float = NOTE_S) -> str:
         """A note that stays until they click anywhere, press Esc, or have had time to read it. Returns the button of its
         own they pressed (which: the ones it has), or ""."""
         self.overlay.lesson(lesson.at, rect, say, "", "", "Esc closes", **(self._row(which) if which else {}))
         self._say(say)
-        did = self.hands.wait("note", None, lesson.stop, NOTE_S)
+        did = self.hands.wait("note", None, lesson.stop, seconds)
         self._hush()
         if did in which and not lesson.stop.is_set():
             if did == "tell":                                     # the lesson is over: the note goes
@@ -994,9 +994,9 @@ class Teacher:
             self.overlay.clear()
         return ""
 
-    def show(self, rect: Optional[Rect], say: str, plane_xy: Tuple[int, int]) -> None:
-        """Just a note about one thing (core/explain.py), outside a lesson."""
+    def show(self, rect: Optional[Rect], say: str, plane_xy: Tuple[int, int], seconds: float = NOTE_S) -> None:
+        """Just a note about one thing (core/explain.py), or how something went, outside a lesson."""
         lesson = self._begin("", plane_xy)
-        self._note(lesson, rect, say)
+        self._note(lesson, rect, say, seconds=seconds)
         if self._now is lesson:
             self._now = None

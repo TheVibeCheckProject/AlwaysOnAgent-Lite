@@ -323,7 +323,7 @@ def test_a_strange_lesson_file_cant_get_out_of_its_folder(tmp_path):
     ("Help me print this", "print this"), ("I need help printing", "printing"), ("can you help me save this?", "save this"),
     ("I don't know how to copy and paste", "copy and paste"), ("I forgot how to take a screenshot", "take a screenshot"),
     ("what's the best way to save this", "save this"), ("I'm trying to download a picture", "download a picture"),
-    ("I need to send a picture to my daughter", "send a picture to my daughter"), ("can you print this", "print this"),
+    ("I need to send a picture to my daughter", "send a picture to my daughter"),
     ("is there a way to make this bigger", "make this bigger"), ("turn on bluetooth", "turn on bluetooth"),
     ("make the text bigger", "make the text bigger"), ("fix my sound", "fix my sound"),
     ("I can't hear anything", "put this right: I can't hear anything"),
@@ -334,9 +334,18 @@ def test_a_strange_lesson_file_cant_get_out_of_its_folder(tmp_path):
     ("help me type a capital letter", "type a capital letter"),
 ])
 def test_everyday_wordings_start_a_lesson(said, goal):
-    from core import places
-    from core.point_me_ui import what_to_do
-    assert what_to_do(places.tidy(said))[1] == goal
+    meant = _meant(said)
+    assert (meant.want, meant.goal) == ("teach", goal)
+
+
+class NoStarters:
+    def find(self, text):
+        return None
+
+
+def _meant(said, llm=None):
+    from core.understand import understand
+    return understand(said, llm, NoStarters(), NoStarters())
 
 
 @pytest.mark.parametrize("said, does", [
@@ -348,16 +357,5 @@ def test_everyday_wordings_start_a_lesson(said, goal):
     ("what's this", None), ("help me with this", None), ("I don't know what to do", None),
 ])
 def test_the_rest_is_done_or_pointed_at(said, does):
-    from core import doer, places
-    from core.point_me_ui import what_to_do
-    text, goal = what_to_do(places.tidy(said))
-    steps = doer.parse_steps(text)
-    assert goal is None and (steps[0]["kind"] if steps else None) == does
-
-
-def test_the_ai_can_call_the_rest_a_lesson(monkeypatch):
-    from core import point_me_ui, semantic
-    monkeypatch.setattr(semantic, "_embedding_kind", lambda *a: None)
-    llm = ScriptedLLM([{"content": '{"kind": "lesson", "goal": "get a deleted file back"}'}])
-    assert point_me_ui._resolve_steps("I accidentally deleted a file", llm) == [
-        {"kind": "lesson", "goal": "get a deleted file back"}]
+    meant = _meant(said)
+    assert meant.want != "teach" and (meant.steps[0]["kind"] if meant.steps else None) == does

@@ -218,15 +218,6 @@ def test_where_is_questions_never_become_actions(text):
     assert doer.parse_steps(text, resolve_part=would_guess_a_search) is None
 
 
-def test_the_ai_fallback_refuses_where_is_too():
-    from core import semantic
-
-    class GuessesSearch:
-        def complete(self, *a, **kw):
-            raise AssertionError("asked the AI")
-    assert semantic.parse_action("Where is scripts on this page", GuessesSearch(), embed_fn=lambda t: None) is None
-
-
 def test_the_find_looks_for_the_word_not_the_word_plus_where():
     from core.point_me import extract_text_query
     assert extract_text_query("Where is scripts on this page?") == "scripts"

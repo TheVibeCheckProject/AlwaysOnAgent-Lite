@@ -3,7 +3,7 @@
     python scripts/readme_art.py path/to/Caveat.ttf
 
 The same family as The Vibe Check Project's other READMEs (Caveat lettering, turned into outlines so nobody needs the
-font), in Lite's own colours: the cyan, pink and gold of its opening screen, with its paper plane where the others have
+font), in Lite's own colours: the cyan, pink and gold of its opening screen, with its own icon where the others have
 stars. Needs: pip install fonttools uharfbuzz. Caveat is free (SIL Open Font License).
 """
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import math
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -98,13 +99,14 @@ def arrow(d: str, tip: tuple, angle: float, colour: str, dashed: bool = False) -
 
 
 def plane(x: float, y: float, scale: float, turn: float, glow: bool = True) -> str:
-    """Lite's paper plane, the shape core/plane_art.py draws, pointing right before it's turned."""
+    """Lite's own icon (static/img/aoal-desktop.svg): the white and blue plane with its gold check, pointing right before
+    it's turned. The check sits upright when it's turned -30, as it is in the icon."""
     halo = '<circle r="92" fill="url(#halo)"/>' if glow else ""
-    return (f'<g transform="translate({x} {y}) rotate({turn}) scale({scale})">{halo}'
-            '<path d="M46,0 L-15,-43 Q-22,-47 -30,-41 L-48,-29 L-30,-3 L18,0 Z" fill="#DDF3FF"/>'
-            '<path d="M46,0 L-15,43 Q-22,47 -30,41 L-48,29 L-30,3 L18,0 Z" fill="#8FDDF7"/>'
-            '<path d="M18,0 L-30,-4 L-36,0 L-30,4 Z" fill="#1F9FD0"/>'
-            '<path d="M46,0 L-30,0" stroke="#00E5FF" stroke-width="3" stroke-linecap="round"/></g>')
+    icon = (OUT.parent.parent / "static" / "img" / "aoal-desktop.svg").read_text(encoding="utf-8")
+    edge, lit, shade, check = (re.search(rf'<path d="([^"]+)" fill="{c}"', icon).group(1) for c in ("#7FE9FF", "#E8FDFF", "#3FB9E8", "#FEC84A"))
+    return (f'<g transform="translate({x} {y}) rotate({turn}) scale({scale})">{halo}<g transform="rotate(90) translate(-563.5 -527.5)">'
+            f'<path d="{edge}" fill="#7FE9FF"/><path d="{lit}" fill="#E8FDFF"/><path d="{shade}" fill="#3FB9E8"/></g>'
+            f'<g transform="rotate(30) translate(1 0) scale(.62) translate(-563.5 -527.5)"><path d="{check}" fill="#FEC84A"/></g></g>')
 
 
 def panel(w: int, h: int, glows: str) -> str:
@@ -127,7 +129,7 @@ def banner(bold: Pen) -> None:
             bold.write("AlwaysOnAgent Lite", 74, 168, 132, "url(#t)")]
     end = 74 + bold.width("AlwaysOnAgent Lite", 132)
     body += [underline(68, end + 6, 206, BRIGHT[GOLD], 5, "banner"),
-             bold.write("step-by-step help, right on your screen", 78, 255, 50, PAPER)]
+             bold.write("tell it what to do, or ask it to show you", 78, 255, 50, PAPER)]
     x = 76.0
     for text, colour in (("free to use", CYAN), ("for Windows", PINK), ("you stay in control", GOLD)):
         w = bold.width(text, 30) + 44
@@ -136,8 +138,8 @@ def banner(bold: Pen) -> None:
         x += w + 18
     body += [f'<path d="M858,318 C950,330 1010,300 1006,262 C1002,232 962,238 970,268 C984,318 1104,300 1148,150" fill="none" '
              f'stroke="{PAPER}" stroke-opacity="0.75" stroke-width="3" stroke-dasharray="4 10" stroke-linecap="round"/>',
-             plane(1164, 100, 1.15, -72)]
-    svg("banner", 1280, 350, "AlwaysOnAgent Lite: step-by-step help, right on your screen", *body)
+             plane(1160, 104, 1.2, -30)]
+    svg("banner", 1280, 350, "AlwaysOnAgent Lite: tell it what to do, or ask it to show you", *body)
 
 
 HEADINGS = ("What it does", "See it work", "You stay in charge", "By the numbers", "Get it", "Set it up", "Your first try",

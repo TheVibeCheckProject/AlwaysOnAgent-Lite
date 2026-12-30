@@ -1,10 +1,9 @@
 """Telling the bar to show a place ("show me the desktop") goes there; asking how ("how do I see my desktop?") teaches
 it; asking where circles it. Windows' shell, the Start menu, the windows, mouse and keys are all fakes."""
-import json
 
 import pytest
 
-from core import doer, places, semantic, windows
+from core import doer, places, windows
 from core.screen_read import Item, Snapshot
 from core.teach import lesson_goal
 from test_doer import FakeLLM, fakes  # noqa: F401  (fakes is a fixture)
@@ -166,12 +165,10 @@ def test_the_calculator_or_one_on_the_screen(fakes, desktop, monkeypatch):
 
 
 def test_the_ai_can_only_name_a_real_place():
-    def says(**action):
-        llm = FakeLLM(json.dumps(action))
-        return semantic.parse_action("all this clutter is annoying me", llm, embed_fn=lambda t: None)
-    assert says(kind="place", place="desktop") == {"kind": "place", "place": "desktop"}
-    assert says(kind="place", place="shutdown") is None
-    assert says(kind="place", place=None) is None
+    from core.understand import checked
+    assert checked({"kind": "place", "place": "desktop"}) == {"kind": "place", "place": "desktop"}
+    assert checked({"kind": "place", "place": "shutdown"}) is None
+    assert checked({"kind": "place", "place": None}) is None
 
 
 def test_every_name_leads_somewhere_and_no_app_is_hidden_by_one():

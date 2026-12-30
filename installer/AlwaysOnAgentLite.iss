@@ -3,7 +3,10 @@
 ; are kept on uninstall, so reinstalling or updating never loses anything.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.0"
+  #define MyAppVersion "1.3.0"
+#endif
+#ifndef MyAppNumbers
+  #define MyAppNumbers "1.3.0.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\AlwaysOnAgent-Lite"
@@ -24,6 +27,12 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher=The Vibe Check Project
 AppPublisherURL=https://thevibecheckproject.com
+VersionInfoVersion={#MyAppNumbers}
+VersionInfoProductVersion={#MyAppNumbers}
+VersionInfoProductName={#MyAppName}
+VersionInfoCompany=The Vibe Check Project
+VersionInfoDescription={#MyAppName} installer
+VersionInfoCopyright=The Vibe Check Project. MIT License.
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -43,6 +52,11 @@ CloseApplications=yes
 [Tasks]
 Name: "desktopicon"; Description: "Put a shortcut on my desktop"; GroupDescription: "Shortcuts:"
 Name: "startup"; Description: "Start {#MyAppName} when I turn on my computer (it waits quietly in the tray)"; GroupDescription: "Starting up:"
+
+; The last version's own files go first: one left behind stopped 1.3.0 from opening when it was installed over 1.2.0 (websockets,
+; 2026-12-30). Nothing of the person's is in there: their settings and notes are in .alwayson_lite, in their home folder
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

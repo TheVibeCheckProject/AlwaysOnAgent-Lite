@@ -237,36 +237,6 @@ def test_find_list_drops_the_whole_page_document():
     assert r2["found"] and r2["rect"] == (100, 900, 200, 940) and r2["labels"] == ["Submit"] and r2["how"] == "list"
 
 
-def test_point_me_ui_resolves_action_semantically(monkeypatch):
-    """A deterministic miss + a semantic hit runs the semantic action."""
-    import core.point_me_ui as point_me_ui
-
-    calls = []
-    monkeypatch.setattr(point_me_ui.doer, "parse_action", lambda text: None)
-    monkeypatch.setattr(
-        point_me_ui.semantic, "parse_action",
-        lambda text, llm: calls.append(text) or {"kind": "fill_form"},
-    )
-    assert point_me_ui._resolve_steps("complete the form", None) == [{"kind": "fill_form"}]
-    assert calls == ["complete the form"]
-
-
-def test_point_me_ui_deterministic_match_never_consults_semantic(monkeypatch):
-    """A deterministic match short-circuits before the semantic fallback."""
-    import core.point_me_ui as point_me_ui
-
-    monkeypatch.setattr(
-        point_me_ui.doer, "parse_action", lambda text: {"kind": "goto", "target": "Amazon"}
-    )
-    called = []
-    monkeypatch.setattr(
-        point_me_ui.semantic, "parse_action",
-        lambda text, llm: called.append(text) or {"kind": "fill_form"},
-    )
-    assert point_me_ui._resolve_steps("go to Amazon", None) == [{"kind": "goto", "target": "Amazon"}]
-    assert called == []
-
-
 def test_a_filtered_list_is_renumbered_so_the_pick_lands_on_what_the_ai_saw():
     """2026-11-16: a list with an item taken out kept its old numbers; the AI's "76" was looked up by position, and
     the item after the one it meant (a bookmark) was clicked."""

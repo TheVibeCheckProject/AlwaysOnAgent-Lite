@@ -179,7 +179,8 @@ def named(name: str) -> Optional[Tuple[Place, bool]]:
     if len(name) < 6:
         return None
     for near in difflib.get_close_matches(name, _NAMES, n=1, cutoff=0.84):
-        if name + "s" != near and near + "s" != name and name[0] == near[0]:
+        # As many words as they said: "delete old file" is no slip for "deleted files" (2026-12-30)
+        if name + "s" != near and near + "s" != name and name[0] == near[0] and len(name.split()) == len(near.split()):
             return _NAMES[near]
     return None
 
@@ -275,5 +276,5 @@ def go(place: Place) -> Optional[str]:
 
 
 def for_ai() -> List[str]:
-    """The names the AI may choose from (core/semantic.py)."""
+    """The names the AI may choose from (core/understand.py)."""
     return list(BY_KEY)

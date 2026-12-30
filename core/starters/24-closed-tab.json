@@ -4,6 +4,7 @@
  "ask": [
   "closed|reopen tab|tabs|page|website|site|webpage"
  ],
+ "does": "command",
  "also": "by accident accidentally mistake back last reopen closed open web browser tab page",
  "steps": [
   {
