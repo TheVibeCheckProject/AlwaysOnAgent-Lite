@@ -3,7 +3,7 @@ of asking the AI at every one.
 
 The idea and its hard lines are AgentComputerUse's "retasks" (retasks.py, 2026-10-11), with one difference: here the
 person still does every click, and Lite only points.
-- Only the same question counts, give or take capitals, spacing and end punctuation. Anything else is worked out fresh.
+- Only the same question counts, give or take capitals, spacing and end punctuation. Other wording needs their explicit approval.
 - Things are found again by what they are and what they're called, in the same app; never by where they were.
 - The ending is never repeated: "your computer is up to date" was true that day. The AI looks at the screen as it is.
 - Only a lesson with no wrong turns is kept, and never one with a password in it.
@@ -19,8 +19,9 @@ import logging
 import re
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from core.lesson_recall import topic
 from core.profile_questions import is_password_label
 from core.screen_read import Item, Snapshot
 
@@ -83,6 +84,19 @@ def _whole(lesson: Any) -> bool:
         and all(isinstance(s, dict) and s.get("do") for s in lesson["steps"])
 
 
+def aliases(lesson: Dict[str, Any]) -> List[str]:
+    """Only equivalent, confirmed phrases survive a backup or a change of vocabulary."""
+    words = lesson.get("aliases")
+    goal = lesson.get("goal")
+    if not isinstance(words, list) or not isinstance(goal, str):
+        return []
+    key = topic(norm(goal))
+    if key is None:
+        return []
+    return list(dict.fromkeys(norm(w) for w in words if isinstance(w, str) and
+                              norm(w) != norm(goal) and topic(norm(w)) == key))[-12:]
+
+
 class Lessons:
     def __init__(self, folder: Path):
         self.folder = folder
@@ -118,6 +132,8 @@ class Lessons:
             if not isinstance(goal, str) or not _whole(lesson) or not all(
                     isinstance(lesson.get(k, 0), int) for k in ("uses", "fails")):
                 return False
+            if "aliases" in lesson:
+                lesson["aliases"] = aliases(lesson)
             self._write({**lesson, "id": lesson_id(goal), "norm": norm(goal)})
             return True
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
@@ -127,6 +143,37 @@ class Lessons:
     def find(self, goal: str) -> Optional[Dict[str, Any]]:
         lesson = self._read(self._path(lesson_id(goal)))
         return lesson if lesson and lesson.get("norm") == norm(goal) else None
+
+    def alternative(self, goal: str) -> Optional[Tuple[str, bool]]:
+        """Return (original goal, already confirmed) for a single unambiguous match."""
+        word = norm(goal)
+        key = topic(word)
+        if key is None or self.find(goal):
+            return None
+        candidates = []
+        for lesson in self.all():
+            original = lesson.get("goal")
+            if not isinstance(original, str) or topic(norm(original)) != key:
+                continue
+            if lesson.get("id") == lesson_id(original) and lesson.get("norm") == norm(original):
+                candidates.append((original, word in aliases(lesson)))
+        confirmed = [pair for pair in candidates if pair[1]]
+        matches = confirmed or candidates
+        return matches[0] if len(matches) == 1 else None
+
+    def remember_as(self, original: str, goal: str) -> bool:
+        """Recheck after the user answers. Never recreate a deleted lesson."""
+        if self.alternative(goal) != (original, False):
+            return False
+        lesson = self.find(original)
+        if not lesson:
+            return False
+        lesson["aliases"] = (aliases(lesson) + [norm(goal)])[-12:]
+        try:
+            self._write(lesson)
+            return True
+        except OSError:
+            return False
 
     def went_well(self, goal: str, steps: Sequence[Dict[str, Any]]) -> bool:
         """Keeps the lesson, or its newer way of doing it. False if it isn't one to keep."""
@@ -138,7 +185,8 @@ class Lessons:
         now = time.strftime("%Y-%m-%dT%H:%M:%S")
         try:
             self._write({"id": lesson_id(goal), "goal": goal.strip(), "norm": norm(goal), "steps": list(steps),
-                         "created": old.get("created") or now, "used": now, "uses": old.get("uses", 0) + 1, "fails": 0})
+                         "aliases": aliases(old), "created": old.get("created") or now, "used": now,
+                         "uses": old.get("uses", 0) + 1, "fails": 0})
             for extra in self.all()[KEEP_MOST:]:
                 self.forget(extra["id"])
         except OSError as e:
@@ -167,6 +215,14 @@ class Lessons:
     def names(self, most: int = 3) -> List[str]:
         """The ones to offer as buttons: the most used, then the most recent."""
         return [str(f["goal"]) for f in sorted(self.all(), key=lambda f: -int(f.get("uses", 0)))[:most]]
+
+    def clear_aliases(self, lid: str) -> bool:
+        lesson = self._read(self._path(lid)) if _ID.fullmatch(lid) else None
+        if not lesson or lesson.get("id") != lid:
+            return False
+        lesson.pop("aliases", None)
+        self._write(lesson)
+        return True
 
     def forget(self, lid: str) -> bool:
         if not _ID.fullmatch(lid or "") or not self._path(lid).exists():

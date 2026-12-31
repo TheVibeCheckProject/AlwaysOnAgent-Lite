@@ -44,7 +44,7 @@ from core.local_files import (
 )
 from core.memory import MemoryDB
 from core import report, voice
-from core.my_lessons import Lessons
+from core.my_lessons import Lessons, aliases
 from core.network import generate_qr_base64, get_pairing_url
 from core.ollama_installer import (
     DEFAULT_EMBED_MODEL,
@@ -848,8 +848,16 @@ def add_note(req: NoteCreateRequest):
 @app.get("/api/lessons")
 def list_lessons():
     """The "How do I…?" lessons that went well and are kept (core/my_lessons.py)."""
-    return {"lessons": [{"id": f["id"], "goal": f["goal"], "uses": f.get("uses", 0), "steps": len(f["steps"])}
+    return {"lessons": [{"id": f["id"], "goal": f["goal"], "uses": f.get("uses", 0), "steps": len(f["steps"]),
+                         "aliases": aliases(f)}
                         for f in Lessons(CONFIG_DIR / "lessons").all()]}
+
+
+@app.delete("/api/lessons/{lesson_id}/aliases")
+def clear_lesson_aliases(lesson_id: str):
+    if not Lessons(CONFIG_DIR / "lessons").clear_aliases(lesson_id):
+        raise HTTPException(status_code=404, detail="That lesson isn't here any more.")
+    return {"status": "deleted"}
 
 
 @app.delete("/api/lessons/{lesson_id}")

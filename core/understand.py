@@ -304,7 +304,28 @@ def by_ai(text: str, llm, front: str = "") -> Optional[Meant]:
 
 # ---------------- all of it ----------------
 
-def understand(text: str, llm, starters, lessons, front: str = "") -> Meant:
+def _recall(goal: str, lessons, confirm, starter) -> Optional[Meant]:
+    """Only the explicit how-to path may ask to remember a different wording."""
+    if lessons.find(goal):
+        return Meant("teach", goal=goal)
+    match = lessons.alternative(goal) if confirm else None
+    if not match:
+        return None
+    original, confirmed = match
+    if confirmed:
+        return Meant("teach", goal=original, by="saved wording")
+    pick = confirm(original)
+    if pick is None:
+        return Meant("cancel")
+    if pick == 0:
+        saved = lessons.remember_as(original, goal)
+        return Meant("teach", goal=original, by="confirmed" if saved else "once")
+    # Keep any built-in steps available offline, without routing back to the declined saved goal.
+    fresh = dict(starter, goal=goal) if starter else None
+    return Meant("teach", goal=goal, starter=fresh)
+
+
+def understand(text: str, llm, starters, lessons, front: str = "", confirm_lesson=None) -> Meant:
     """What they mean. front: the sort of window they were in ("a web browser"). starters: the lessons Lite came with; lessons: their own way of doing things, from last time."""
     text = places.tidy(text)
 
@@ -324,7 +345,10 @@ def understand(text: str, llm, starters, lessons, front: str = "") -> Meant:
         return Meant("answer", text=said)
     goal = lesson_goal(text)
     if goal:
-        known = starters.find(goal) or starters.find(text) or lessons.find(goal)
+        known = starters.find(goal) or starters.find(text)
+        recalled = _recall(goal, lessons, confirm_lesson, known)
+        if recalled:
+            return recalled
         meant = None if known or not has_ai or FORBIDDEN.search(text) else by_ai(text, llm, front)
         # "How do you spell necessary?" isn't about the computer. Asked how, it's never just done
         return meant if meant and (meant.want == "answer" or meant.want == "do" and meant.steps[0]["kind"] == "lookup") else teach(goal)

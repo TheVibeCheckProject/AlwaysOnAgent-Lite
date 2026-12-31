@@ -159,6 +159,20 @@ async function loadLessons() {
       const row = document.createElement("li");
       const name = document.createElement("span");
       name.textContent = `How do I ${lesson.goal}?`;
+      if (lesson.aliases?.length) {
+        const words = document.createElement("div");
+        words.textContent = "Also recognizes “" + lesson.aliases.join("”, “") + "”";
+        const clear = document.createElement("button");
+        clear.type = "button";
+        clear.className = "btn-quiet";
+        clear.textContent = "Forget other wording";
+        clear.addEventListener("click", async () => {
+          const result = await fetch(`/api/lessons/${lesson.id}/aliases`, { method: "DELETE" });
+          if (result.ok) return loadLessons();
+          clear.textContent = "Couldn't forget wording. Try again";
+        });
+        name.append(words, clear);
+      }
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "btn-quiet";

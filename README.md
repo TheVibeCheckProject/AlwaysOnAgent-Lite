@@ -200,6 +200,10 @@ like.
   **Esc** stops it. It already knows 30 common lessons, such as bigger words, getting the sound back, Wi-Fi, printing,
   screenshots, and getting back a file you deleted. Those are quick and work before you have an AI key (Windows 11 in
   English). Lessons that go well are kept as buttons, so the next time is quicker (**Settings > On-screen help > Things it taught you**).
+- **Ask another way.** For some saved lessons, like *change my wallpaper*, try *How do I change my desktop background?*
+  Lite asks if you mean the saved lesson. Choose **Yes, remember** to link the wording on this computer, **Start fresh**
+  for a separate lesson, or **Esc** to cancel. In **Things it taught you**, **Forget other wording** keeps the original
+  lesson. Matching uses no AI. Checking a changed screen or the last step may still need it.
 - **Reads the steps aloud (Windows).** Turn it on in **Settings > On-screen help**, and pick a voice and a speed. It uses
   the voices that come with Windows, so it's free and the words stay on your computer.
 - **When a step goes wrong (Windows).** Under each note: a loudspeaker to hear it, *I don't see it* for where to look or

@@ -224,12 +224,19 @@ class PointMeUI:
         self.bar.hide()
         self.teacher.tell()
 
+    def _confirm_lesson(self, original: str):
+        return self.bar.choose(f'Same as “{original}”?', ["Yes, remember", "Start fresh"], stay_open=True)
+
     def _ask(self, text: str, plane_xy: Tuple[int, int]) -> None:
         cfg = load_config()
         llm = LiteLLM(gemini_key=cfg.get("gemini_api_key", ""), groq_key=cfg.get("groq_api_key", ""))
-        meant = understand.understand(text, llm, self.starters, self.lessons, windows.sort_of_front())      # an order, a question, or "where is"?
+        meant = understand.understand(text, llm, self.starters, self.lessons, windows.sort_of_front(),
+                                       confirm_lesson=self._confirm_lesson)
+        if meant.want == "cancel":
+            return
+        saved = not llm.has_any_key() and meant.want == "teach" and self.lessons.find(meant.goal)
         logger.info("%r is taken as %s (%s)", text, list(meant), meant.by)
-        if not llm.has_any_key() and not (meant.starter or meant.want == "answer" or meant.want == "do" and not NEEDS_AI & {s["kind"] for s in meant.steps}):
+        if not llm.has_any_key() and not (saved or meant.starter or meant.want == "answer" or meant.want == "do" and not NEEDS_AI & {s["kind"] for s in meant.steps}):
             return self.bar.status("Add your free AI key in Lite's Settings first.", "bad")
         try:
             snap = self._snap.result(timeout=20) if self._snap else screen_read.snapshot()

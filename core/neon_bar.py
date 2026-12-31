@@ -87,11 +87,11 @@ class NeonBar:
         """Found it: the bar's plane lifts off, then the bar hides (the overlay's plane carries on)."""
         self._send(("launch",))
 
-    def choose(self, question: str, options: List[str], timeout: float = 60.0) -> Optional[int]:
+    def choose(self, question: str, options: List[str], timeout: float = 60.0, *, stay_open: bool = False) -> Optional[int]:
         """Asks which one, with the options as neon chips under the bar: a click or the number key picks one.
         Blocks the calling (worker) thread; returns the index, or None for Esc, clicking away, or no answer."""
         done = threading.Event()
-        box = {"pick": None}
+        box = {"pick": None, "stay_open": stay_open}
         self._send(("choose", question, list(options)[:4], done, box))
         if not done.wait(timeout):
             self._send(("unchoose", done))            # only this question: a newer one stays up
@@ -245,12 +245,15 @@ class NeonBar:
         carries on); none of them leaves it to Esc / the click elsewhere that chose it."""
         if self.choices is None:
             return
+        stay = self.choices["box"].get("stay_open", False)
         self.choices["box"]["pick"] = index
         self.choices["done"].set()
         self.choices = None
         self._chip_boxes = []
         self.msg, self.msg_kind = ("Okay", "busy") if index is not None else ("", "")
-        if index is not None:
+        if stay and index is None:
+            self.busy = False
+        if index is not None and not stay:
             self.launch_at = time.perf_counter()
 
     def _do_hide(self) -> None:
@@ -385,6 +388,8 @@ class NeonBar:
         chips = self.choices is not None or self._offering()
         if chips:                                                     # wide enough for the chips under it
             want = max(want, self._chips_width())
+            if self.choices:
+                want = max(want, self.small.getlength(self.choices["question"]) + 16 * s)
             if self._offering():
                 self.width = max(self.width, want)                    # there at once, not growing out to them
         self.width += (want - self.width) * 0.35
